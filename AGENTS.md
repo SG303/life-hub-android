@@ -14,25 +14,46 @@ personal data; English for everything in the repo; talk to me in German.
 
 ## Commands
 
-There is no Gradle project yet; it arrives with milestone 1. The planned
-commands (JDK 21, Android SDK via `ANDROID_HOME`) are:
+JDK 21 and the Android SDK (`ANDROID_HOME`, or `sdk.dir` in the git-ignored
+`local.properties`) with `platforms;android-37.0`. The app compiles against
+API 37 (required by current AndroidX) and targets API 36.
 
-- Build debug APK: `./gradlew assembleDebug`
+- Build debug APK: `./gradlew assembleDebug` (application ID
+  `io.github.sg303.lifehub.debug`, installs next to the release app)
 - Lint: `./gradlew lint`
-- Unit tests: `./gradlew test`
+- Unit tests: `./gradlew test` (JSON fixtures in `app/src/test/resources/fixtures`)
+- Prepare a release: `scripts/release.sh <major|minor|patch>` (see Release)
 
-Update this section when the Gradle project lands.
+End-to-end on the emulator against the life-hub test harness:
+
+1. In a life-hub checkout: `npm run build && npm run harness` (HTTPS proxy on
+   `127.0.0.1:4643` with a throwaway self-signed certificate).
+2. `adb reverse tcp:4643 tcp:4643`, then install the proxy certificate on the
+   emulator as a user CA certificate (Settings → Security → Encryption &
+   credentials → Install a certificate → CA certificate). Only debug builds
+   trust user certificates.
+3. Install the debug APK and enter `https://localhost:4643` as the server.
 
 ## Release
 
-No releases yet. Planned: Semantic Versioning (`vX.Y.Z`) with `CHANGELOG.md`
-(Keep a Changelog). A release script bumps the version and moves
-`[Unreleased]` into a dated section on the pull request; after the merge to
-`main`, CI creates the tag `v<version>`, builds the signed release APK and
-attaches one predictably named APK to the GitHub release (for Obtainium).
-`versionCode` is derived from the version
-(`major * 1_000_000 + minor * 1_000 + patch`). Never create tags or releases
-by hand.
+Semantic Versioning (`vX.Y.Z`) with `CHANGELOG.md` (Keep a Changelog).
+`lifehub.version` in `gradle.properties` is the only place the version lives;
+`versionCode` is derived from it (`major * 1_000_000 + minor * 1_000 + patch`).
+`0.0.0` means "never released".
+
+1. A pull request with user-visible changes (entries under `## [Unreleased]`)
+   also releases them: run `scripts/release.sh <major|minor|patch>` in that
+   branch and commit `gradle.properties` and `CHANGELOG.md` with the change.
+2. After the merge, the `release` job in `.github/workflows/ci.yml` builds the
+   signed APK, creates the tag `v<version>` and a GitHub release with the
+   changelog section as notes (`scripts/release.sh notes`) and one asset,
+   `life-hub-android-v<version>.apk` (for Obtainium). If the release already
+   exists, it does nothing.
+3. Never create, move or reuse tags or releases by hand.
+
+Signing needs the repository secrets `LIFEHUB_KEYSTORE_BASE64`,
+`LIFEHUB_KEYSTORE_PASSWORD`, `LIFEHUB_KEY_ALIAS` and `LIFEHUB_KEY_PASSWORD`.
+`ReleaseTest` fails when `gradle.properties` and `CHANGELOG.md` disagree.
 
 ## Conventions
 
@@ -47,6 +68,18 @@ by hand.
   spelling (`ss`, never `ß`); code, comments, commits and docs are English.
 - **Signing:** the release keystore and its passwords live only in GitHub
   Actions secrets (plus the owner's offline backup), never in Git.
+- **Layout** (`app/src/main/java/io/github/sg303/lifehub/`): `web/` (WebView
+  shell, link policy, deep links), `settings/`, `widget/` (Glance widget,
+  snapshot projection, configuration), `sync/` (refresh and check-off via
+  WorkManager), `api/` (HTTPS client and DTOs), `core/` (server origin,
+  DataStore).
+- **Widget data flow:** no network calls in Glance code. Workers fetch,
+  `Projection.merge` builds a small snapshot (kept per section on failure), the
+  widget renders it from DataStore. The display cache lives in its own
+  DataStore file, excluded from backup (`data_extraction_rules.xml`).
+- **Link boundary:** only the configured origin loads in the WebView;
+  `LinkPolicy` decides everything else (external `http`/`https`, sanitized
+  `intent://`, everything else blocked). Never add `addJavascriptInterface`.
 
 ## Deviations from baseline
 

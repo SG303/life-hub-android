@@ -6,3 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-01
+
+### Added
+
+- App shell that opens your life-hub server in a hardened WebView, with deep links, external links in the browser, file picker for OPML import and a screen for when the server is unreachable.
+- Settings for the server address (HTTPS only, checked against `/api/v1/health`) and the widget refresh interval, also reachable from a launcher shortcut.
+- "Heute" home screen widget with a status header (agent, unread chats, last update, refresh), tasks you can check off and open chats; each widget chooses its blocks.
+- Background refresh while a widget exists, and right after leaving the app.
+
+[Unreleased]: https://github.com/SG303/life-hub-android/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/SG303/life-hub-android/releases/tag/v0.1.0

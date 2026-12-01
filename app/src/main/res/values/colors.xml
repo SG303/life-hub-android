@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- life-hub's page background (bg token in web/src/app.css) -->
+    <color name="window_background">#E6E7E1</color>
+    <color name="launcher_background">#2B2C2A</color>
+</resources>
