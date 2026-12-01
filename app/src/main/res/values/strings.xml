@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Life Hub</string>
+    <string name="settings">Einstellungen</string>
+    <string name="widget_name">Heute</string>
+    <string name="widget_description">Aufgaben, Chats und Agent-Status aus deinem Life Hub</string>
+</resources>

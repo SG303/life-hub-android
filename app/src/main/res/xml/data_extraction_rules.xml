@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings may be backed up; the widget display cache holds personal data and is not. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="datastore/widget_cache.preferences_pb" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="datastore/widget_cache.preferences_pb" />
+    </device-transfer>
+</data-extraction-rules>

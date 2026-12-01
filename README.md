@@ -16,12 +16,29 @@ home screen widget for tasks, status, chats and feeds.
 - Talks only to the existing life-hub `/api/v1/*` API; nothing changes on the
   server.
 
-The app is in an early planning stage; there is no code yet.
+Android 12 or newer. The life-hub server must be reachable over HTTPS with a
+valid certificate (for example behind a reverse proxy or Tailscale Serve).
+
+## Install
+
+Install with [Obtainium](https://github.com/ImranR98/Obtainium) from
+`https://github.com/SG303/life-hub-android`: each GitHub release carries one
+signed APK. On first start, enter your server address, e.g.
+`https://hub.example.com`. Then add the "Heute" widget from your launcher's
+widget list and choose which blocks it shows.
 
 ## Building
 
-Build instructions follow with the first Gradle project. Requirements: JDK 21
-and the Android SDK (`ANDROID_HOME`).
+Requirements: JDK 21 and the Android SDK with `platforms;android-37.0`
+(`ANDROID_HOME`).
+
+```sh
+./gradlew lint test assembleDebug
+```
+
+The debug APK lands in `app/build/outputs/apk/debug/` and installs next to the
+release app. See [AGENTS.md](AGENTS.md) for testing against life-hub's local
+test harness and for the release process.
 
 ## Status
 
