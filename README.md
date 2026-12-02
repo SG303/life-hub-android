@@ -29,7 +29,7 @@ widget list and choose which blocks it shows.
 
 ## Building
 
-Requirements: JDK 21 and the Android SDK with `platforms;android-37.0`
+Requirements: JDK 21 and the Android SDK with `platforms;android-37.1`
 (`ANDROID_HOME`).
 
 ```sh

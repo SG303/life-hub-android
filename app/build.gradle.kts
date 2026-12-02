@@ -10,7 +10,10 @@ require(versionParts.size == 3) { "lifehub.version must be MAJOR.MINOR.PATCH, go
 
 android {
     namespace = "io.github.sg303.lifehub"
-    compileSdk = 37
+    // API 37.1: required by Compose 1.13 (Compose BOM 2026.11).
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "io.github.sg303.lifehub"
