@@ -15,8 +15,8 @@ personal data; English for everything in the repo; talk to me in German.
 ## Commands
 
 JDK 21 and the Android SDK (`ANDROID_HOME`, or `sdk.dir` in the git-ignored
-`local.properties`) with `platforms;android-37.0`. The app compiles against
-API 37 (required by current AndroidX) and targets API 36.
+`local.properties`) with `platforms;android-37.1`. The app compiles against
+API 37.1 (required by current AndroidX and Compose) and targets API 36.
 
 - Build debug APK: `./gradlew assembleDebug` (application ID
   `io.github.sg303.lifehub.debug`, installs next to the release app)
