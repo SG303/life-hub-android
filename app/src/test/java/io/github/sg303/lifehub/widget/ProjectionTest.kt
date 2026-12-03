@@ -9,6 +9,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZonedDateTime
 
 class ProjectionTest {
     private fun fixture(name: String) =
@@ -33,7 +36,19 @@ class ProjectionTest {
         val rows = Projection.chats(threads)
         assertEquals(listOf(22L, 24L, 21L, 26L, 27L), rows.map { it.id })
         assertTrue(rows.first().unread)
+        assertTrue(rows.first().byAgent)
         assertTrue(rows[1].pinned)
+        assertEquals(Instant.parse("2026-12-01T06:00:00.000Z").toEpochMilli(), rows.first().updatedAt)
+    }
+
+    @Test
+    fun `chat time shows the time today, then gestern, weekday and date`() {
+        val now = ZonedDateTime.of(2026, 12, 3, 18, 57, 0, 0, ZoneId.of("Europe/Zurich"))
+        fun label(daysAgo: Long, hour: Int) = chatTimeLabel(now.minusDays(daysAgo).withHour(hour).withMinute(5).toInstant().toEpochMilli(), now)
+        assertEquals("08:05", label(0, 8))
+        assertEquals("gestern", label(1, 23))
+        assertEquals("Mo.", label(3, 12))
+        assertEquals("26.11.", label(7, 12))
     }
 
     @Test
