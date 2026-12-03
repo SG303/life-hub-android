@@ -187,6 +187,9 @@ class MainActivity : ComponentActivity() {
 
     @SuppressLint("SetJavaScriptEnabled")
     private fun createWebView(): WebView = WebView(this).apply {
+        // AndroidView adds its view with WRAP_CONTENT, which makes the WebView lay pages out with
+        // a height of 0: every vh/dvh unit becomes 0 and life-hub's bottom sheets collapse.
+        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true

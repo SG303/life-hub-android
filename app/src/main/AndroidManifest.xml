@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- navigator.vibrate() in the WebView: haptic feedback, e.g. for the long press on the chat button. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:name=".LifeHubApplication"
