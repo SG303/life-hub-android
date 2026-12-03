@@ -5,6 +5,7 @@ import io.github.sg303.lifehub.api.TaskDto
 import io.github.sg303.lifehub.api.TaskSummaryDto
 import io.github.sg303.lifehub.api.ThreadDto
 import kotlinx.serialization.Serializable
+import java.time.Instant
 
 /**
  * What the widgets show, cached on the device. A small projection of life-hub's
@@ -49,7 +50,15 @@ data class TasksView(
 data class TaskRow(val id: Long, val title: String, val dueDate: String? = null, val byAgent: Boolean = false)
 
 @Serializable
-data class ChatRow(val id: Long, val title: String, val unread: Boolean, val pinned: Boolean)
+data class ChatRow(
+    val id: Long,
+    val title: String,
+    val unread: Boolean,
+    val pinned: Boolean,
+    val byAgent: Boolean = false,
+    /** Last activity (epoch ms). */
+    val updatedAt: Long? = null,
+)
 
 @Serializable
 enum class AgentState { READY, UNREACHABLE, NOT_CONFIGURED }
@@ -91,7 +100,16 @@ object Projection {
             }
         }
         .take(CHAT_LIMIT)
-        .map { ChatRow(it.id, it.title, it.unread, it.state == "pinned") }
+        .map {
+            ChatRow(
+                id = it.id,
+                title = it.title,
+                unread = it.unread,
+                pinned = it.state == "pinned",
+                byAgent = it.startedByAgent,
+                updatedAt = it.updatedAt?.let { iso -> runCatching { Instant.parse(iso).toEpochMilli() }.getOrNull() },
+            )
+        }
 
     fun agent(status: ChatStatusDto): AgentState = when {
         !status.configured -> AgentState.NOT_CONFIGURED
