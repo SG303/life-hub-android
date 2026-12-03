@@ -54,9 +54,9 @@ data class ChatRow(val id: Long, val title: String, val unread: Boolean, val pin
 @Serializable
 enum class AgentState { READY, UNREACHABLE, NOT_CONFIGURED }
 
-/** The blocks a widget instance shows below its status header. */
+/** Per widget instance: the blocks below the status header and the background opacity in percent. */
 @Serializable
-data class WidgetConfig(val tasks: Boolean = true, val chats: Boolean = true)
+data class WidgetConfig(val tasks: Boolean = true, val chats: Boolean = true, val opacity: Int = 100)
 
 /** Result of one request during a refresh. */
 sealed interface Outcome<out T> {

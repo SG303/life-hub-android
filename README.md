@@ -25,7 +25,7 @@ Install with [Obtainium](https://github.com/ImranR98/Obtainium) from
 `https://github.com/SG303/life-hub-android`: each GitHub release carries one
 signed APK. On first start, enter your server address, e.g.
 `https://hub.example.com`. Then add the "Heute" widget from your launcher's
-widget list and choose which blocks it shows.
+widget list and choose which blocks it shows and how opaque its background is.
 
 ## Building
 

@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
+### Added
+
+- Opacity slider for the "Heute" widget: each widget sets how strongly its background covers the wallpaper, with a small preview. Text stays fully visible.
+
 ## [0.1.1] - 2026-12-03
 
 ### Fixed
@@ -23,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Heute" home screen widget with a status header (agent, unread chats, last update, refresh), tasks you can check off and open chats; each widget chooses its blocks.
 - Background refresh while a widget exists, and right after leaving the app.
 
-[Unreleased]: https://github.com/SG303/life-hub-android/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/SG303/life-hub-android/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/SG303/life-hub-android/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/SG303/life-hub-android/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/SG303/life-hub-android/releases/tag/v0.1.0

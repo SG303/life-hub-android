@@ -1,6 +1,7 @@
 package io.github.sg303.lifehub.widget
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -31,6 +32,7 @@ import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
+import androidx.glance.color.ColorProvider as DayNightColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -113,11 +115,15 @@ class RefreshAction : ActionCallback {
 @Composable
 private fun WidgetContent(snapshot: Snapshot?, configured: Boolean, config: WidgetConfig) {
     val context = LocalContext.current
+    val opacity = config.opacity.coerceIn(0, 100)
+    val background = GlanceTheme.colors.widgetBackground.let {
+        if (opacity == 100) it else it.withAlpha(context, opacity / 100f)
+    }
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
             .appWidgetBackground()
-            .background(GlanceTheme.colors.widgetBackground)
+            .background(background)
             .cornerRadius(20.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
@@ -364,6 +370,20 @@ private fun Message(text: String, modifier: GlanceModifier = GlanceModifier) {
         modifier = modifier.padding(vertical = 6.dp),
         style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp),
     )
+}
+
+/**
+ * Resolves the day and the night color with [alpha], so a translucent background still
+ * follows the system dark mode. Glance has no alpha modifier for theme colors.
+ */
+private fun ColorProvider.withAlpha(context: Context, alpha: Float): ColorProvider {
+    fun resolve(night: Boolean): Color {
+        val configuration = Configuration(context.resources.configuration)
+        val nightMode = if (night) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+        configuration.uiMode = (configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or nightMode
+        return getColor(context.createConfigurationContext(configuration)).copy(alpha = alpha)
+    }
+    return DayNightColorProvider(day = resolve(night = false), night = resolve(night = true))
 }
 
 private val SwissGerman = Locale.forLanguageTag("de-CH")
