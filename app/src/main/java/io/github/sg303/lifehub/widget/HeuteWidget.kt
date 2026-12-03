@@ -58,7 +58,9 @@ import io.github.sg303.lifehub.web.DeepLink
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Locale
 
 /** The "Heute" widget: a status header plus the blocks chosen per widget instance. */
@@ -240,7 +242,10 @@ private fun LazyListScope.chatsBlock(snapshot: Snapshot) {
     when {
         chats == null -> item(itemId = ID_CHATS_EMPTY) { Message("Noch keine Daten") }
         chats.isEmpty() -> item(itemId = ID_CHATS_EMPTY) { Message("Keine offenen Chats.") }
-        else -> items(chats, itemId = { CHAT_ID_OFFSET + it.id }) { ChatLine(it) }
+        else -> {
+            items(chats, itemId = { CHAT_ID_OFFSET + it.id }) { ChatCard(it) }
+            item(itemId = ID_CHATS_ALL) { AllChatsLink() }
+        }
     }
 }
 
@@ -332,34 +337,95 @@ private fun TaskLine(task: TaskRow, snapshot: Snapshot, overdue: Boolean, showDa
 }
 
 @Composable
-private fun ChatLine(chat: ChatRow) {
+private fun ChatCard(chat: ChatRow) {
     val context = LocalContext.current
     val colors = GlanceTheme.colors
-    Row(
+    val meta = if (chat.unread) colors.onPrimaryContainer else colors.onSurfaceVariant
+    val metaStyle = TextStyle(color = meta, fontSize = 12.sp)
+    val time = chat.updatedAt?.let { chatTimeLabel(it, ZonedDateTime.now()) }
+    // Glance has no margins: the outer box spaces the cards, the inner one is the card.
+    Box(modifier = GlanceModifier.fillMaxWidth().padding(top = 6.dp)) {
+        Column(
+            modifier = GlanceModifier
+                .fillMaxWidth()
+                .background(if (chat.unread) colors.primaryContainer else colors.surfaceVariant)
+                .cornerRadius(14.dp)
+                .padding(horizontal = 12.dp, vertical = 9.dp)
+                .clickable(actionStartActivity(DeepLink.intent(context, "/chat?thread=${chat.id}"))),
+        ) {
+            Row(modifier = GlanceModifier.fillMaxWidth()) {
+                Text(
+                    chat.title,
+                    modifier = GlanceModifier.defaultWeight(),
+                    style = TextStyle(
+                        color = if (chat.unread) colors.onPrimaryContainer else colors.onSurface,
+                        fontSize = 14.sp,
+                        fontWeight = if (chat.unread) FontWeight.Bold else FontWeight.Normal,
+                    ),
+                    maxLines = 2,
+                )
+                if (time != null) {
+                    Spacer(GlanceModifier.width(8.dp))
+                    Text(time, modifier = GlanceModifier.padding(top = 2.dp), style = metaStyle, maxLines = 1)
+                }
+            }
+            if (chat.unread || chat.byAgent || chat.pinned) {
+                Spacer(GlanceModifier.height(6.dp))
+                Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    if (chat.unread) {
+                        Text(
+                            "Neu",
+                            modifier = GlanceModifier
+                                .background(colors.primary)
+                                .cornerRadius(8.dp)
+                                .padding(horizontal = 7.dp, vertical = 1.dp),
+                            style = TextStyle(color = colors.onPrimary, fontSize = 11.sp, fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                        )
+                        Spacer(GlanceModifier.width(8.dp))
+                    }
+                    if (chat.pinned) {
+                        MetaIcon(R.drawable.ic_push_pin, meta)
+                        Text("Angeheftet", style = metaStyle, maxLines = 1)
+                        Spacer(GlanceModifier.width(8.dp))
+                    }
+                    if (chat.byAgent) {
+                        MetaIcon(R.drawable.ic_auto_awesome, meta)
+                        Text("Vom Agent", style = metaStyle, maxLines = 1)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MetaIcon(icon: Int, tint: ColorProvider) {
+    Image(
+        provider = ImageProvider(icon),
+        contentDescription = null,
+        modifier = GlanceModifier.size(13.dp),
+        colorFilter = ColorFilter.tint(tint),
+    )
+    Spacer(GlanceModifier.width(4.dp))
+}
+
+@Composable
+private fun AllChatsLink() {
+    val context = LocalContext.current
+    Box(
         modifier = GlanceModifier
             .fillMaxWidth()
-            .padding(vertical = 7.dp)
-            .clickable(actionStartActivity(DeepLink.intent(context, "/chat?thread=${chat.id}"))),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(top = 4.dp)
+            .clickable(actionStartActivity(DeepLink.intent(context, "/chat"))),
+        contentAlignment = Alignment.Center,
     ) {
-        Box(
-            GlanceModifier.size(8.dp).cornerRadius(4.dp)
-                .background(if (chat.unread) colors.primary else ColorProvider(Color.Transparent)),
-        ) {}
-        Spacer(GlanceModifier.width(10.dp))
         Text(
-            chat.title,
-            modifier = GlanceModifier.defaultWeight(),
-            style = TextStyle(
-                color = colors.onSurface,
-                fontSize = 14.sp,
-                fontWeight = if (chat.unread) FontWeight.Bold else FontWeight.Normal,
-            ),
+            "Alle Chats öffnen",
+            modifier = GlanceModifier.padding(vertical = 8.dp),
+            style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium),
             maxLines = 1,
         )
-        if (chat.pinned) {
-            Text("Angeheftet", style = TextStyle(color = colors.onSurfaceVariant, fontSize = 12.sp), maxLines = 1)
-        }
     }
 }
 
@@ -392,6 +458,19 @@ private fun dateLabel(isoDate: String): String = runCatching {
     LocalDate.parse(isoDate).format(DateTimeFormatter.ofPattern("EEE d.M.", SwissGerman))
 }.getOrDefault(isoDate)
 
+/** When a chat was last active: time today, "gestern", weekday within a week, else the date. */
+internal fun chatTimeLabel(epochMillis: Long, now: ZonedDateTime): String {
+    val time = Instant.ofEpochMilli(epochMillis).atZone(now.zone)
+    val days = ChronoUnit.DAYS.between(time.toLocalDate(), now.toLocalDate())
+    val pattern = when {
+        days <= 0L -> "HH:mm"
+        days == 1L -> return "gestern"
+        days < 7L -> "EEE"
+        else -> "d.M."
+    }
+    return time.format(DateTimeFormatter.ofPattern(pattern, SwissGerman))
+}
+
 private fun standLabel(epochMillis: Long): String {
     val time = Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault())
     val pattern = if (time.toLocalDate() == LocalDate.now()) "HH:mm" else "d.M. HH:mm"
@@ -405,4 +484,5 @@ private const val ID_TODAY = -4L
 private const val ID_UPCOMING = -5L
 private const val ID_CHATS_HEADER = -6L
 private const val ID_CHATS_EMPTY = -7L
+private const val ID_CHATS_ALL = -8L
 private const val CHAT_ID_OFFSET = 1_000_000_000_000L

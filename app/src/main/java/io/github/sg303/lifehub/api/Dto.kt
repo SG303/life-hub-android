@@ -50,4 +50,6 @@ data class ThreadDto(
     val state: String = "active",
     val unread: Boolean = false,
     val startedByAgent: Boolean = false,
+    /** Last activity, ISO 8601 (`2026-12-01T07:30:00.000Z`). */
+    val updatedAt: String? = null,
 )
