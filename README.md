@@ -10,7 +10,8 @@ home screen widget for tasks, status, chats and feeds.
 ## What it does
 
 - Opens your life-hub server (`https://` only) in a hardened WebView instead
-  of the browser PWA.
+  of the browser PWA, with app-icon shortcuts for "Neuer Chat", "Neue Aufgabe",
+  "Feeds" and "Einstellungen".
 - Shows a home screen widget with today's tasks and other life-hub blocks,
   refreshed in the background.
 - Notifies you about new agent chats and, each morning at about 08:00, about

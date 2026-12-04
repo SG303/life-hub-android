@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
+### Added
+
+- App icon quicksteps (launcher shortcuts) for "Neuer Chat", "Neue Aufgabe" and "Feeds" alongside "Einstellungen", matching the PWA shortcuts.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added
@@ -45,7 +51,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Heute" home screen widget with a status header (agent, unread chats, last update, refresh), tasks you can check off and open chats; each widget chooses its blocks.
 - Background refresh while a widget exists, and right after leaving the app.
 
-[Unreleased]: https://github.com/SG303/life-hub-android/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/SG303/life-hub-android/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/SG303/life-hub-android/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/SG303/life-hub-android/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/SG303/life-hub-android/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/SG303/life-hub-android/compare/v0.1.1...v0.2.0
