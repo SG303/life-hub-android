@@ -16,13 +16,13 @@ class HeuteWidgetReceiver : GlanceAppWidgetReceiver() {
     /** First widget placed: start the periodic refresh. */
     override fun onEnabled(context: Context) {
         super.onEnabled(context)
-        goAsync { Sync.schedulePeriodic(context, Settings(context).refreshMinutes()) }
+        goAsync { Sync.reschedule(context, widgets = true) }
     }
 
-    /** Last widget removed: no background work without a widget. */
+    /** Last widget removed: background work continues only for notifications. */
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
-        Sync.cancelPeriodic(context)
+        goAsync { Sync.reschedule(context, widgets = false) }
     }
 
     override fun onDeleted(context: Context, appWidgetIds: IntArray) {

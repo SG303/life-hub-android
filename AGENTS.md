@@ -70,13 +70,18 @@ Signing needs the repository secrets `LIFEHUB_KEYSTORE_BASE64`,
   Actions secrets (plus the owner's offline backup), never in Git.
 - **Layout** (`app/src/main/java/io/github/sg303/lifehub/`): `web/` (WebView
   shell, link policy, deep links), `settings/`, `widget/` (Glance widget,
-  snapshot projection, configuration), `sync/` (refresh and check-off via
+  snapshot projection, configuration), `notify/` (notification channels and
+  rules for agent chats and due tasks), `sync/` (refresh and check-off via
   WorkManager), `api/` (HTTPS client and DTOs), `core/` (server origin,
   DataStore).
 - **Widget data flow:** no network calls in Glance code. Workers fetch,
   `Projection.merge` builds a small snapshot (kept per section on failure), the
   widget renders it from DataStore. The display cache lives in its own
   DataStore file, excluded from backup (`data_extraction_rules.xml`).
+- **Notifications:** one channel per kind, switched in Android's notification
+  settings; the app has no switches of its own. They come from the same
+  refresh (polling, no push service). `Sync.reschedule` keeps background work
+  running only while a widget exists or a channel is enabled.
 - **Link boundary:** only the configured origin loads in the WebView;
   `LinkPolicy` decides everything else (external `http`/`https`, sanitized
   `intent://`, everything else blocked). Never add `addJavascriptInterface`.
