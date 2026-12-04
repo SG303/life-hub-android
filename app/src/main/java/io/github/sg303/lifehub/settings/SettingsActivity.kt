@@ -1,12 +1,18 @@
 package io.github.sg303.lifehub.settings
 
+import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,12 +22,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
@@ -39,17 +47,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import io.github.sg303.lifehub.BuildConfig
+import io.github.sg303.lifehub.R
 import io.github.sg303.lifehub.api.HttpStatusException
 import io.github.sg303.lifehub.api.LifeHubApi
 import io.github.sg303.lifehub.api.UnexpectedResponseException
 import io.github.sg303.lifehub.core.ServerOrigin
 import io.github.sg303.lifehub.core.Settings
 import io.github.sg303.lifehub.core.WidgetCache
+import io.github.sg303.lifehub.notify.Notifier
 import io.github.sg303.lifehub.sync.Sync
 import io.github.sg303.lifehub.ui.LifeHubTheme
 import io.github.sg303.lifehub.web.MainActivity
@@ -59,8 +71,13 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import javax.net.ssl.SSLException
 
-/** Server address and refresh interval. Opens on first launch, from the offline screen and the launcher shortcut. */
+/** Server address, refresh interval and notifications. Opens on first launch, from the offline screen and the launcher shortcut. */
 class SettingsActivity : ComponentActivity() {
+    private var notificationsOn by mutableStateOf(false)
+
+    private val requestPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
+        notificationsChanged()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -77,6 +94,8 @@ class SettingsActivity : ComponentActivity() {
                         firstRun = firstRun || stored == null,
                         refreshMinutes = minutes,
                         onRefreshMinutes = { value -> lifecycleScope.launch { changeInterval(settings, value) } },
+                        notificationsOn = notificationsOn,
+                        onNotifications = { lifecycleScope.launch { openNotifications(settings) } },
                         onSave = { origin -> lifecycleScope.launch { save(settings, origin, firstRun || stored == null) } },
                     )
                 }
@@ -84,9 +103,40 @@ class SettingsActivity : ComponentActivity() {
         }
     }
 
+    // Also when coming back from Android's notification settings.
+    override fun onResume() {
+        super.onResume()
+        notificationsChanged()
+    }
+
+    private fun notificationsChanged() {
+        notificationsOn = Notifier.anyEnabled(this)
+        lifecycleScope.launch { Sync.reschedule(this@SettingsActivity) }
+    }
+
     private suspend fun changeInterval(settings: Settings, minutes: Int) {
         settings.setRefreshMinutes(minutes)
-        if (Sync.hasWidgets(this)) Sync.schedulePeriodic(this, minutes)
+        Sync.reschedule(this)
+    }
+
+    /** The first tap shows Android's permission dialog; later taps open Android's notification settings. */
+    private suspend fun openNotifications(settings: Settings) {
+        val granted = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        if (!granted && !settings.notificationPermissionAsked()) {
+            settings.markNotificationPermissionAsked()
+            requestPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+            return
+        }
+        val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, packageName)
+        try {
+            startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            startActivity(
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()),
+            )
+        }
     }
 
     private suspend fun save(settings: Settings, origin: ServerOrigin, openApp: Boolean) {
@@ -119,6 +169,8 @@ private fun SettingsScreen(
     firstRun: Boolean,
     refreshMinutes: Int,
     onRefreshMinutes: (Int) -> Unit,
+    notificationsOn: Boolean,
+    onNotifications: () -> Unit,
     onSave: (ServerOrigin) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -200,10 +252,10 @@ private fun SettingsScreen(
         }
 
         Spacer(Modifier.height(40.dp))
-        Text("Widget aktualisieren", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+        Text("Im Hintergrund aktualisieren", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Im Hintergrund, solange ein Widget existiert. Nach dem Verlassen der App aktualisiert es sich sofort.",
+            "Für Widget und Benachrichtigungen. Beim Verlassen der App sofort.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -216,6 +268,35 @@ private fun SettingsScreen(
                     shape = SegmentedButtonDefaults.itemShape(index, Settings.REFRESH_CHOICES.size),
                 ) { Text("$minutes Min.") }
             }
+        }
+
+        Spacer(Modifier.height(28.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = "Benachrichtigungen einstellen", onClick = onNotifications)
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Benachrichtigungen", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (notificationsOn) {
+                        "Agent-Chats und fällige Aufgaben. In den Android-Einstellungen ein- und ausschalten."
+                    } else {
+                        "Ausgeschaltet. Tippen, um sie zu erlauben."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            Icon(
+                painterResource(R.drawable.ic_chevron_right),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         Spacer(Modifier.height(40.dp))

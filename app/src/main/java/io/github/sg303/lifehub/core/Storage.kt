@@ -1,6 +1,7 @@
 package io.github.sg303.lifehub.core
 
 import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -12,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
+import java.time.LocalDate
 
 // One DataStore per file and process; the delegates guarantee that.
 private val Context.settingsStore by preferencesDataStore(name = "settings")
@@ -50,6 +52,30 @@ class Settings(context: Context) {
         store.edit { it[LAST_MUTATION] = at }
     }
 
+    /** Agent chats already notified: thread id to the `updatedAt` the notification was for. */
+    suspend fun notifiedChats(): Map<Long, String> = store.data.first()[NOTIFIED_CHATS]
+        ?.let { runCatching { StorageJson.decodeFromString<Map<Long, String>>(it) }.getOrNull() }
+        ?: emptyMap()
+
+    suspend fun setNotifiedChats(notified: Map<Long, String>) {
+        store.edit { it[NOTIFIED_CHATS] = StorageJson.encodeToString(notified) }
+    }
+
+    /** The day the due-task check last reached the server. */
+    suspend fun tasksNotifiedOn(): LocalDate? = store.data.first()[TASKS_NOTIFIED_ON]
+        ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+
+    suspend fun setTasksNotifiedOn(date: LocalDate) {
+        store.edit { it[TASKS_NOTIFIED_ON] = date.toString() }
+    }
+
+    /** Android shows its permission dialog once from the settings; later taps open Android's settings. */
+    suspend fun notificationPermissionAsked(): Boolean = store.data.first()[NOTIFICATION_PERMISSION_ASKED] ?: false
+
+    suspend fun markNotificationPermissionAsked() {
+        store.edit { it[NOTIFICATION_PERMISSION_ASKED] = true }
+    }
+
     fun widgetConfig(appWidgetId: Int): Flow<WidgetConfig?> =
         store.data.map { prefs -> prefs[widgetKey(appWidgetId)]?.let(::decodeConfig) }
 
@@ -76,6 +102,9 @@ class Settings(context: Context) {
         private val SERVER = stringPreferencesKey("server_origin")
         private val REFRESH_MINUTES = intPreferencesKey("refresh_minutes")
         private val LAST_MUTATION = longPreferencesKey("last_native_mutation_at")
+        private val NOTIFIED_CHATS = stringPreferencesKey("notified_chats")
+        private val TASKS_NOTIFIED_ON = stringPreferencesKey("tasks_notified_on")
+        private val NOTIFICATION_PERMISSION_ASKED = booleanPreferencesKey("notification_permission_asked")
         private fun widgetKey(appWidgetId: Int) = stringPreferencesKey("widget.$appWidgetId")
     }
 }

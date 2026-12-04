@@ -20,6 +20,8 @@ import io.github.sg303.lifehub.api.TaskSummaryDto
 import io.github.sg303.lifehub.api.ThreadDto
 import io.github.sg303.lifehub.core.Settings
 import io.github.sg303.lifehub.core.WidgetCache
+import io.github.sg303.lifehub.notify.Notifier
+import io.github.sg303.lifehub.notify.TaskDigest
 import io.github.sg303.lifehub.widget.HeuteWidget
 import io.github.sg303.lifehub.widget.Outcome
 import io.github.sg303.lifehub.widget.Projection
@@ -28,12 +30,14 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.time.ZonedDateTime
 import java.util.concurrent.TimeUnit
 
-/** Keeps the widget snapshot in sync with life-hub. */
+/** Keeps the widget snapshot and the notifications in sync with life-hub. */
 object Sync {
     private const val PERIODIC = "refresh-periodic"
     private const val NOW = "refresh-now"
+    private const val MORNING = "refresh-morning"
 
     // Refreshes run one at a time; overlapping requests are coalesced by WorkManager.
     private val refreshLock = Mutex()
@@ -42,19 +46,28 @@ object Sync {
         val app = context.applicationContext
         val settings = Settings(app)
         val origin = settings.origin() ?: return@withLock
-        val ids = widgetIds(app)
-        if (ids.isEmpty()) return@withLock
-        val configs = settings.widgetConfigs(ids).values
+        val configs = settings.widgetConfigs(widgetIds(app)).values
+        val widgets = configs.isNotEmpty()
+        val notifyChats = Notifier.enabled(app, Notifier.CHATS)
+        val today = ZonedDateTime.now()
+        val notifyTasks = Notifier.enabled(app, Notifier.TASKS) && TaskDigest.isDue(today, settings.tasksNotifiedOn())
+        if (!widgets && !notifyChats && !notifyTasks) return@withLock
         val api = LifeHubApi(origin)
         val startedAt = System.currentTimeMillis()
 
         val (tasks, chats, status, unread) = coroutineScope {
-            val tasks = async { attempt(configs.any { it.tasks }) { requireNotNull(api.cockpit().tasks) } }
-            val chats = async { attempt(configs.any { it.chats }) { api.threads() } }
-            val status = async { attempt(true) { api.chatStatus() } }
-            val unread = async { attempt(true) { api.unreadCount() } }
+            val tasks = async { attempt(configs.any { it.tasks } || notifyTasks) { requireNotNull(api.cockpit().tasks) } }
+            val chats = async { attempt(configs.any { it.chats } || notifyChats) { api.threads() } }
+            val status = async { attempt(widgets) { api.chatStatus() } }
+            val unread = async { attempt(widgets) { api.unreadCount() } }
             Results(tasks.await(), chats.await(), status.await(), unread.await())
         }
+        if (notifyChats && chats is Outcome.Ok) Notifier.showChats(app, chats.value)
+        if (notifyTasks && tasks is Outcome.Ok) {
+            Notifier.showTasks(app, tasks.value)
+            settings.setTasksNotifiedOn(today.toLocalDate())
+        }
+        if (!widgets) return@withLock
         // A widget mutation that finished meanwhile makes this task list stale.
         val discardTasks = settings.lastMutationAt() > startedAt
         val now = System.currentTimeMillis()
@@ -62,6 +75,35 @@ object Sync {
             Projection.merge(previous, origin.value, tasks, chats, status, unread, now, discardTasks)
         }
         HeuteWidget().updateAll(app)
+    }
+
+    /**
+     * Background work only while there is something to update: the periodic refresh for
+     * widgets and notifications, plus a run at 08:00 for the due-task notification.
+     * Runs after every refresh, so it follows changes made in Android's notification settings.
+     */
+    suspend fun reschedule(context: Context, widgets: Boolean? = null) {
+        val app = context.applicationContext
+        val settings = Settings(app)
+        val configured = settings.origin() != null
+        val tasks = configured && Notifier.enabled(app, Notifier.TASKS)
+        val needed = configured && ((widgets ?: hasWidgets(app)) || tasks || Notifier.enabled(app, Notifier.CHATS))
+        if (needed) schedulePeriodic(app, settings.refreshMinutes()) else cancelPeriodic(app)
+
+        val manager = WorkManager.getInstance(app)
+        if (tasks) {
+            // KEEP: a pending 08:00 run stays; the next one is added once this one has run.
+            manager.enqueueUniqueWork(
+                MORNING,
+                ExistingWorkPolicy.KEEP,
+                OneTimeWorkRequestBuilder<RefreshWorker>()
+                    .setInitialDelay(TaskDigest.delayUntilNext(ZonedDateTime.now()))
+                    .setConstraints(connected())
+                    .build(),
+            )
+        } else {
+            manager.cancelUniqueWork(MORNING)
+        }
     }
 
     /** Marks a task done on the server; on failure the widget's check mark is reverted. */
@@ -105,17 +147,18 @@ object Sync {
         )
     }
 
-    /** Schedules the periodic refresh; only called while at least one widget exists. */
-    fun schedulePeriodic(context: Context, minutes: Int) {
+    private fun schedulePeriodic(context: Context, minutes: Int) {
         val request = PeriodicWorkRequestBuilder<RefreshWorker>(minutes.toLong(), TimeUnit.MINUTES)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setConstraints(connected())
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
-    fun cancelPeriodic(context: Context) {
+    private fun cancelPeriodic(context: Context) {
         WorkManager.getInstance(context).cancelUniqueWork(PERIODIC)
     }
+
+    private fun connected() = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
     suspend fun hasWidgets(context: Context): Boolean = widgetIds(context.applicationContext).isNotEmpty()
 
@@ -146,7 +189,9 @@ object Sync {
 class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         Sync.refresh(applicationContext)
+        Sync.reschedule(applicationContext)
         // Unreachable servers keep the cached snapshot; no retries (see Projection.merge).
+        // A missed due-task notification is caught up by a later refresh the same day.
         return Result.success()
     }
 }

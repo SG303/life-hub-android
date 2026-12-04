@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
+### Added
+
+- Notifications for new agent chats and, every morning at about 08:00, for overdue and due-today tasks; with a single due task, "Erledigt" checks it off right from the notification. Switch each kind on or off in Android's notification settings, reachable from "Benachrichtigungen" in the app settings. Agent chats arrive with the background refresh interval, so up to 15 to 60 minutes late.
+
+### Fixed
+
+- Opening a chat from a notification or the widget right after checking off a task no longer lands on "Heute" instead of the chat.
+
 ## [0.3.0] - 2026-12-03
 
 ### Added
@@ -35,7 +45,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Heute" home screen widget with a status header (agent, unread chats, last update, refresh), tasks you can check off and open chats; each widget chooses its blocks.
 - Background refresh while a widget exists, and right after leaving the app.
 
-[Unreleased]: https://github.com/SG303/life-hub-android/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/SG303/life-hub-android/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/SG303/life-hub-android/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/SG303/life-hub-android/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/SG303/life-hub-android/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/SG303/life-hub-android/compare/v0.1.0...v0.1.1

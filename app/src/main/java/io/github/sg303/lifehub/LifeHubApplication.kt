@@ -5,11 +5,13 @@ import android.content.Intent
 import androidx.core.content.pm.ShortcutInfoCompat
 import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.graphics.drawable.IconCompat
+import io.github.sg303.lifehub.notify.Notifier
 import io.github.sg303.lifehub.settings.SettingsActivity
 
 class LifeHubApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        Notifier.createChannels(this)
         // Launcher shortcut "Einstellungen". Dynamic, because a static shortcut would need
         // the application ID, which differs between debug and release builds.
         val settings = ShortcutInfoCompat.Builder(this, "settings")

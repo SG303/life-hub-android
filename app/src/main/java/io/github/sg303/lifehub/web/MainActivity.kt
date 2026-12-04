@@ -128,7 +128,11 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        DeepLink.path(intent)?.let(::load)
+        DeepLink.path(intent)?.let { path ->
+            load(path)
+            // The link loads fresh data; a reload in onResume would replace it with the previous page.
+            pausedAt = 0
+        }
     }
 
     override fun onResume() {

@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- navigator.vibrate() in the WebView: haptic feedback, e.g. for the long press on the chat button. -->
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- Agent-chat and due-task notifications (Android 13+ asks the user). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".LifeHubApplication"
@@ -55,5 +57,9 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/heute_widget_info" />
         </receiver>
+
+        <receiver
+            android:name=".notify.CompleteTaskReceiver"
+            android:exported="false" />
     </application>
 </manifest>

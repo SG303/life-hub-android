@@ -98,7 +98,7 @@ class WidgetConfigActivity : ComponentActivity() {
             settings.setWidgetConfig(appWidgetId, config)
             val glanceId = GlanceAppWidgetManager(this@WidgetConfigActivity).getGlanceIdBy(appWidgetId)
             HeuteWidget().update(this@WidgetConfigActivity, glanceId)
-            Sync.schedulePeriodic(this@WidgetConfigActivity, settings.refreshMinutes())
+            Sync.reschedule(this@WidgetConfigActivity, widgets = true)
             Sync.refreshSoon(this@WidgetConfigActivity)
             setResult(RESULT_OK, resultIntent())
             finish()

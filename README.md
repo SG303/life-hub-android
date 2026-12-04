@@ -13,6 +13,9 @@ home screen widget for tasks, status, chats and feeds.
   of the browser PWA.
 - Shows a home screen widget with today's tasks and other life-hub blocks,
   refreshed in the background.
+- Notifies you about new agent chats and, each morning at about 08:00, about
+  overdue and due-today tasks. Agent chats arrive with the background refresh
+  (every 15 to 60 minutes), not instantly.
 - Talks only to the existing life-hub `/api/v1/*` API; nothing changes on the
   server.
 
@@ -26,6 +29,8 @@ Install with [Obtainium](https://github.com/ImranR98/Obtainium) from
 signed APK. On first start, enter your server address, e.g.
 `https://hub.example.com`. Then add the "Heute" widget from your launcher's
 widget list and choose which blocks it shows and how opaque its background is.
+For notifications, tap "Benachrichtigungen" in the app settings and allow
+them; each kind can be switched off in Android's notification settings.
 
 ## Building
 
