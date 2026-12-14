@@ -1,13 +1,23 @@
-# life-hub-android
-
-Native Android companion for [life-hub](https://github.com/SG303/life-hub):
-one app icon that opens your own life-hub server, plus a configurable "Heute"
-home screen widget for tasks, status, chats and feeds.
+<p align="center"><img src="assets/icon.svg" alt="life-hub-android logo" width="160"></p>
+<h1 align="center">life-hub-android</h1>
+<p align="center"><b>Native Android companion for life-hub with a home screen widget</b></p>
 
 > [!NOTE]
 > Personal project, built with AI coding agents under my supervision. Review the code carefully before you use it.
 
+## Table of Contents
+
+- [What it does](#what-it-does)
+- [Install](#install)
+- [Building](#building)
+- [Status](#status)
+- [License](#license)
+
 ## What it does
+
+Native Android companion for [life-hub](https://github.com/SG303/life-hub):
+one app icon that opens your own life-hub server, plus a configurable "Heute"
+home screen widget for tasks, status, chats and feeds.
 
 - Opens your life-hub server (`https://` only) in a hardened WebView instead
   of the browser PWA, with app-icon shortcuts for "Neuer Chat", "Neue Aufgabe",
