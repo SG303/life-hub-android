@@ -10,10 +10,10 @@
         android:translateX="18"
         android:translateY="18">
         <path
-            android:fillColor="#EFEFE9"
+            android:fillColor="#F1F1EC"
             android:pathData="M124.06,260a132,132 0,1 1,263.88 0z" />
         <path
-            android:fillColor="#8D9A4E"
+            android:fillColor="#99A75A"
             android:pathData="M129,292h254a132,132 0,0 1,-254 0z" />
     </group>
 </vector>
