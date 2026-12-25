@@ -42,7 +42,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +53,8 @@ import io.github.sg303.lifehub.core.Settings
 import io.github.sg303.lifehub.settings.SettingsActivity
 import io.github.sg303.lifehub.sync.Sync
 import io.github.sg303.lifehub.ui.LifeHubTheme
+import io.github.sg303.lifehub.ui.WidgetDark
+import io.github.sg303.lifehub.ui.WidgetLight
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -220,15 +221,10 @@ private fun OpacityCard(percent: Int, onChange: (Int) -> Unit) {
     }
 }
 
-/**
- * The widget header over a colorful stand-in wallpaper, in the widget's own colors: the
- * system (Material You) colors GlanceTheme uses for widgetBackground, primary, onSurface
- * and onSurfaceVariant.
- */
+/** The widget header over a colorful stand-in wallpaper, in the widget's own colors. */
 @Composable
 private fun OpacityPreview(alpha: Float) {
-    val dark = isSystemInDarkTheme()
-    fun system(day: Int, night: Int) = if (dark) night else day
+    val colors = if (isSystemInDarkTheme()) WidgetDark else WidgetLight
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -241,7 +237,7 @@ private fun OpacityPreview(alpha: Float) {
             modifier = Modifier
                 .fillMaxSize()
                 .clip(RoundedCornerShape(12.dp))
-                .background(colorResource(system(android.R.color.system_accent2_50, android.R.color.system_accent2_800)).copy(alpha = alpha))
+                .background(colors.background.copy(alpha = alpha))
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -249,7 +245,7 @@ private fun OpacityPreview(alpha: Float) {
                 Modifier
                     .size(9.dp)
                     .clip(CircleShape)
-                    .background(colorResource(system(android.R.color.system_accent1_600, android.R.color.system_accent1_200))),
+                    .background(colors.primary),
             )
             Spacer(Modifier.width(7.dp))
             Text(
@@ -257,13 +253,9 @@ private fun OpacityPreview(alpha: Float) {
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = colorResource(system(android.R.color.system_neutral1_900, android.R.color.system_neutral1_100)),
+                color = colors.onSurface,
             )
-            Text(
-                "Vorschau",
-                style = MaterialTheme.typography.bodySmall,
-                color = colorResource(system(android.R.color.system_neutral2_700, android.R.color.system_neutral2_200)),
-            )
+            Text("Vorschau", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
 }

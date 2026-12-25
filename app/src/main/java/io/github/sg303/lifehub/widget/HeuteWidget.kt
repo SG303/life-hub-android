@@ -54,6 +54,7 @@ import io.github.sg303.lifehub.R
 import io.github.sg303.lifehub.core.Settings
 import io.github.sg303.lifehub.core.WidgetCache
 import io.github.sg303.lifehub.sync.Sync
+import io.github.sg303.lifehub.ui.WidgetColors
 import io.github.sg303.lifehub.web.DeepLink
 import java.time.Instant
 import java.time.LocalDate
@@ -77,7 +78,7 @@ class HeuteWidget : GlanceAppWidget() {
             val snapshot by cache.snapshot.collectAsState(initialSnapshot)
             val origin by settings.origin.collectAsState(initialOrigin)
             val config by settings.widgetConfig(appWidgetId).collectAsState(null)
-            GlanceTheme {
+            GlanceTheme(colors = WidgetColors) {
                 WidgetContent(
                     snapshot = snapshot?.takeIf { it.origin == origin?.value },
                     configured = origin != null,
@@ -118,7 +119,7 @@ class RefreshAction : ActionCallback {
 private fun WidgetContent(snapshot: Snapshot?, configured: Boolean, config: WidgetConfig) {
     val context = LocalContext.current
     val opacity = config.opacity.coerceIn(0, 100)
-    val background = GlanceTheme.colors.widgetBackground.let {
+    val background = GlanceTheme.colors.background.let {
         if (opacity == 100) it else it.withAlpha(context, opacity / 100f)
     }
     Column(
@@ -390,7 +391,7 @@ private fun ChatCard(chat: ChatRow) {
                         Spacer(GlanceModifier.width(8.dp))
                     }
                     if (chat.byAgent) {
-                        MetaIcon(R.drawable.ic_auto_awesome, meta)
+                        MetaIcon(R.drawable.ic_chat_bubble, meta)
                         Text("Vom Agent", style = metaStyle, maxLines = 1)
                     }
                 }

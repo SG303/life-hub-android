@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
+### Changed
+
+- New colors matching life-hub 0.28: graphite with olive only for small signals, in the app icon, shortcuts, native screens and the widget. The widget now uses life-hub's own light and dark colors instead of the system's Material You palette.
+- The shortcut "Neuer Chat" and the "Vom Agent" mark in the widget show a speech bubble, "Neue Aufgabe" a plus sign.
+- The area behind the navigation bar continues life-hub's bottom bar.
+
 ## [0.5.0] - 2026-12-04
 
 ### Added
@@ -51,7 +59,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Heute" home screen widget with a status header (agent, unread chats, last update, refresh), tasks you can check off and open chats; each widget chooses its blocks.
 - Background refresh while a widget exists, and right after leaving the app.
 
-[Unreleased]: https://github.com/SG303/life-hub-android/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/SG303/life-hub-android/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/SG303/life-hub-android/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/SG303/life-hub-android/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/SG303/life-hub-android/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/SG303/life-hub-android/compare/v0.2.0...v0.3.0
