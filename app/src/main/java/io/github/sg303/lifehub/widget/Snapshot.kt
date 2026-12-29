@@ -22,6 +22,8 @@ data class Snapshot(
     val updatedAt: Long? = null,
     /** The last refresh reached nothing. */
     val offline: Boolean = false,
+    /** life-hub requires a sign-in; nothing else is shown or kept then. */
+    val signInRequired: Boolean = false,
     /** Tasks checked off in the widget whose request has not finished yet. */
     val pendingDone: Set<Long> = emptySet(),
     val schema: Int = SCHEMA,
@@ -71,6 +73,7 @@ data class WidgetConfig(val tasks: Boolean = true, val chats: Boolean = true, va
 sealed interface Outcome<out T> {
     data class Ok<T>(val value: T) : Outcome<T>
     data object Failed : Outcome<Nothing>
+    data object SignInRequired : Outcome<Nothing>
     data object Skipped : Outcome<Nothing>
 }
 
@@ -135,6 +138,7 @@ object Projection {
         val base = previous?.takeIf { it.origin == origin && it.schema == Snapshot.SCHEMA }
             ?: Snapshot(origin = origin)
         val outcomes = listOf(tasks, chats, status, unread)
+        if (signInRequired(outcomes)) return Snapshot(origin = origin, signInRequired = true)
         val anyOk = outcomes.any { it is Outcome.Ok }
         val anyFailed = outcomes.any { it is Outcome.Failed }
         return base.copy(
@@ -144,8 +148,14 @@ object Projection {
             unreadCount = if (unread is Outcome.Ok) unread.value else base.unreadCount,
             updatedAt = if (anyOk) now else base.updatedAt,
             offline = anyFailed && !anyOk,
+            // Stays until a request works again.
+            signInRequired = base.signInRequired && !anyOk,
         )
     }
+
+    /** Every request life-hub answered asked for a sign-in. */
+    fun signInRequired(outcomes: List<Outcome<*>>): Boolean =
+        outcomes.any { it is Outcome.SignInRequired } && outcomes.none { it is Outcome.Ok }
 
     private fun row(task: TaskDto) = TaskRow(task.id, task.title, task.dueDate, task.createdByAgent)
 }

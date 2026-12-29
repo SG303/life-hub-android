@@ -58,6 +58,7 @@ import io.github.sg303.lifehub.R
 import io.github.sg303.lifehub.api.HttpStatusException
 import io.github.sg303.lifehub.api.LifeHubApi
 import io.github.sg303.lifehub.api.UnexpectedResponseException
+import io.github.sg303.lifehub.auth.DeviceAccess
 import io.github.sg303.lifehub.core.ServerOrigin
 import io.github.sg303.lifehub.core.Settings
 import io.github.sg303.lifehub.core.WidgetCache
@@ -142,7 +143,9 @@ class SettingsActivity : ComponentActivity() {
     private suspend fun save(settings: Settings, origin: ServerOrigin, openApp: Boolean) {
         if (settings.origin() != origin) {
             settings.setOrigin(origin)
+            DeviceAccess.get(this).forget()
             WidgetCache(this).clear()
+            Notifier.cancelSignIn(this)
         }
         Sync.refreshSoon(this)
         if (openApp) startActivity(Intent(this, MainActivity::class.java))

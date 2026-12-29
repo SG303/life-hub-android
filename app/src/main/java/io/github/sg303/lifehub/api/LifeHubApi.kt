@@ -1,5 +1,7 @@
 package io.github.sg303.lifehub.api
 
+import io.github.sg303.lifehub.auth.Access
+import io.github.sg303.lifehub.auth.SessionCookie
 import io.github.sg303.lifehub.core.ServerOrigin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -19,9 +21,10 @@ class UnexpectedResponseException(cause: Throwable? = null) : IOException("Unexp
 
 /**
  * Talks to the life-hub API (`/api/v1/...`) over HTTPS only. Mutations send the `Origin` header
- * life-hub's CSRF check expects and never follow redirects.
+ * life-hub's CSRF check expects. No request follows redirects, so a key never reaches another host.
+ * With [access], requests carry the key of this device, if there is one.
  */
-class LifeHubApi(private val origin: ServerOrigin) {
+class LifeHubApi(private val origin: ServerOrigin, private val access: Access? = null) {
 
     suspend fun health(): HealthDto = get<HealthDto>("/api/v1/health").also {
         if (it.status != "ok" || it.version.isBlank()) throw UnexpectedResponseException()
@@ -39,18 +42,44 @@ class LifeHubApi(private val origin: ServerOrigin) {
         request("PATCH", "/api/v1/tasks/$id", """{"done":true}""")
     }
 
-    private suspend inline fun <reified T> get(path: String): T {
-        val body = request("GET", path, null)
-        return try {
+    /**
+     * Requests the key of this device with the WebView's [session]. It replaces an earlier key of
+     * that session and ends with it.
+     */
+    suspend fun createDeviceKey(session: String): String {
+        val body = send(
+            "POST",
+            "/api/v1/auth/keys",
+            """{"name":"Android-App","access":"write","device":true}""",
+            "Cookie" to "${SessionCookie.NAME}=$session",
+        )
+        return decode<CreatedKeyDto>(body).key.takeIf(KEY_FORMAT::matches) ?: throw UnexpectedResponseException()
+    }
+
+    private suspend inline fun <reified T> get(path: String): T = decode(request("GET", path, null))
+
+    private inline fun <reified T> decode(body: String): T =
+        try {
             ApiJson.decodeFromString<T>(body)
         } catch (e: SerializationException) {
             throw UnexpectedResponseException(e)
         } catch (e: IllegalArgumentException) {
             throw UnexpectedResponseException(e)
         }
-    }
 
-    private suspend fun request(method: String, path: String, json: String?): String = withContext(Dispatchers.IO) {
+    private suspend fun request(method: String, path: String, json: String?): String =
+        if (access == null) {
+            send(method, path, json, null)
+        } else {
+            access.call(origin) { key -> send(method, path, json, key?.let { "Authorization" to "Bearer $it" }) }
+        }
+
+    private suspend fun send(
+        method: String,
+        path: String,
+        json: String?,
+        credential: Pair<String, String>?,
+    ): String = withContext(Dispatchers.IO) {
         val connection = URL(origin.value + path).openConnection() as? HttpsURLConnection
             ?: throw IOException("HTTPS only")
         try {
@@ -60,6 +89,7 @@ class LifeHubApi(private val origin: ServerOrigin) {
             connection.instanceFollowRedirects = false
             connection.useCaches = false
             connection.setRequestProperty("Accept", "application/json")
+            credential?.let { (header, value) -> connection.setRequestProperty(header, value) }
             if (json != null) {
                 connection.doOutput = true
                 connection.setRequestProperty("Content-Type", "application/json")
@@ -94,5 +124,6 @@ class LifeHubApi(private val origin: ServerOrigin) {
         const val CONNECT_TIMEOUT_MS = 5_000
         const val READ_TIMEOUT_MS = 10_000
         const val MAX_BODY_BYTES = 2 * 1024 * 1024
+        val KEY_FORMAT = Regex("lifehub_[A-Za-z0-9_-]+")
     }
 }
