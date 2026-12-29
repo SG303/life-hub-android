@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-29
+
+### Changed
+
+- Updated the AndroidX Core library (`core-ktx`) from 1.19.1 to 1.20.0.
+
 ## [0.6.0] - 2026-12-25
 
 ### Changed
@@ -59,7 +65,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Heute" home screen widget with a status header (agent, unread chats, last update, refresh), tasks you can check off and open chats; each widget chooses its blocks.
 - Background refresh while a widget exists, and right after leaving the app.
 
-[Unreleased]: https://github.com/SG303/life-hub-android/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/SG303/life-hub-android/compare/v0.6.1...HEAD
+[0.6.1]: https://github.com/SG303/life-hub-android/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/SG303/life-hub-android/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/SG303/life-hub-android/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/SG303/life-hub-android/compare/v0.3.0...v0.4.0
