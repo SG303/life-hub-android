@@ -23,11 +23,13 @@ import java.time.Instant
 object Notifier {
     const val CHATS = "agent_chats"
     const val TASKS = "due_tasks"
+    const val SIGN_IN = "sign_in"
 
     private const val CHAT_TAG = "chat"
     private const val CHAT_GROUP = "agent_chats"
     private const val CHAT_SUMMARY_ID = 1
     private const val TASKS_ID = 2
+    private const val SIGN_IN_ID = 3
     private const val ACCENT = 0xFF56652A.toInt()
 
     fun createChannels(context: Context) {
@@ -40,6 +42,10 @@ object Notifier {
                 NotificationChannelCompat.Builder(TASKS, NotificationManagerCompat.IMPORTANCE_DEFAULT)
                     .setName("Fällige Aufgaben")
                     .setDescription("Täglich etwa um 08:00, nur wenn etwas fällig ist")
+                    .build(),
+                NotificationChannelCompat.Builder(SIGN_IN, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+                    .setName("Anmeldung")
+                    .setDescription("Wenn du dich neu anmelden musst")
                     .build(),
             ),
         )
@@ -100,6 +106,19 @@ object Notifier {
         }
         post(context, null, TASKS_ID, builder.build())
     }
+
+    fun showSignIn(context: Context) = post(
+        context,
+        null,
+        SIGN_IN_ID,
+        base(context, SIGN_IN)
+            .setContentTitle("Bitte neu anmelden")
+            .setContentText("Widget und Benachrichtigungen haben keinen Zugang mehr.")
+            .setContentIntent(open(context, DeepLink.SIGN_IN, SIGN_IN_ID))
+            .build(),
+    )
+
+    fun cancelSignIn(context: Context) = NotificationManagerCompat.from(context).cancel(SIGN_IN_ID)
 
     fun cancelTasks(context: Context) = NotificationManagerCompat.from(context).cancel(TASKS_ID)
 

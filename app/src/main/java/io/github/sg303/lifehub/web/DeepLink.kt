@@ -11,6 +11,9 @@ import androidx.core.net.toUri
 object DeepLink {
     private const val PREFIX = "lifehub://open"
 
+    /** life-hub's sign-in page. */
+    const val SIGN_IN = "/anmelden"
+
     fun intent(context: Context, pathAndQuery: String): Intent =
         Intent(context, MainActivity::class.java)
             .setAction(Intent.ACTION_VIEW)

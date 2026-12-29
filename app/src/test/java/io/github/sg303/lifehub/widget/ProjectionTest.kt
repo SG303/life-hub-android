@@ -93,4 +93,25 @@ class ProjectionTest {
         assertNull(other.tasks)
         assertNull(other.updatedAt)
     }
+
+    @Test
+    fun `a required sign-in replaces the cached data and stays until a request works`() {
+        val first = Projection.merge(null, origin, Outcome.Ok(summary), Outcome.Ok(threads), Outcome.Skipped, Outcome.Ok(2), now = 1)
+        val required = Outcome.SignInRequired
+        val signIn = Projection.merge(first, origin, required, required, required, required, now = 2)
+        assertEquals(Snapshot(origin = origin, signInRequired = true), signIn)
+
+        val offline = Projection.merge(signIn, origin, Outcome.Failed, Outcome.Failed, Outcome.Failed, Outcome.Failed, now = 3)
+        assertTrue(offline.signInRequired)
+
+        val again = Projection.merge(offline, origin, Outcome.Ok(summary), Outcome.Skipped, Outcome.Skipped, Outcome.Skipped, now = 4)
+        assertFalse(again.signInRequired)
+    }
+
+    @Test
+    fun `the sign-in message needs every answer to ask for it`() {
+        assertFalse(Projection.signInRequired(listOf(Outcome.Failed, Outcome.Skipped)))
+        assertFalse(Projection.signInRequired(listOf(Outcome.SignInRequired, Outcome.Ok(1))))
+        assertTrue(Projection.signInRequired(listOf(Outcome.SignInRequired, Outcome.Failed, Outcome.Skipped)))
+    }
 }

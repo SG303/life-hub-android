@@ -55,6 +55,8 @@ import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
+import io.github.sg303.lifehub.auth.DeviceAccess
+import io.github.sg303.lifehub.auth.WebSession
 import io.github.sg303.lifehub.core.ServerOrigin
 import io.github.sg303.lifehub.core.Settings
 import io.github.sg303.lifehub.settings.SettingsActivity
@@ -70,6 +72,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var settings: Settings
     private var origin: ServerOrigin? = null
     private var pausedAt = 0L
+    private var knownSession: WebSession? = null
     private var loadError by mutableStateOf<LoadError?>(null)
     private var fileCallback: ValueCallback<Array<Uri>>? = null
 
@@ -170,6 +173,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         webView.onPause()
         pausedAt = System.currentTimeMillis()
+        DeviceAccess.saveSession()
         Sync.refreshSoon(this)
         super.onPause()
     }
@@ -185,6 +189,17 @@ class MainActivity : ComponentActivity() {
         (webView.parent as? ViewGroup)?.removeView(webView)
         webView.destroy()
         super.onDestroy()
+    }
+
+    /** life-hub leaves its sign-in page as soon as the session exists; the refresh then gets the key. */
+    private fun fetchKeyAfterSignIn() {
+        val previous = knownSession
+        val session = DeviceAccess.webSession(origin ?: return)
+        knownSession = session
+        if (previous == null || session !is WebSession.Present) return
+        if ((previous as? WebSession.Present)?.token == session.token) return
+        DeviceAccess.saveSession()
+        Sync.refreshSoon(this)
     }
 
     private fun load(path: String) {
@@ -244,6 +259,7 @@ class MainActivity : ComponentActivity() {
 
         override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
             backCallback.isEnabled = view.canGoBack()
+            fetchKeyAfterSignIn()
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {

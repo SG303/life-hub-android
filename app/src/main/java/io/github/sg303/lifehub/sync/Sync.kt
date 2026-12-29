@@ -18,6 +18,8 @@ import io.github.sg303.lifehub.api.ChatStatusDto
 import io.github.sg303.lifehub.api.LifeHubApi
 import io.github.sg303.lifehub.api.TaskSummaryDto
 import io.github.sg303.lifehub.api.ThreadDto
+import io.github.sg303.lifehub.auth.DeviceAccess
+import io.github.sg303.lifehub.auth.SignInRequiredException
 import io.github.sg303.lifehub.core.Settings
 import io.github.sg303.lifehub.core.WidgetCache
 import io.github.sg303.lifehub.notify.Notifier
@@ -46,13 +48,16 @@ object Sync {
         val app = context.applicationContext
         val settings = Settings(app)
         val origin = settings.origin() ?: return@withLock
+        val access = DeviceAccess.get(app)
+        // Also without anything to refresh: after signing in, the app gets its key right away.
+        access.prepare(origin)
         val configs = settings.widgetConfigs(widgetIds(app)).values
         val widgets = configs.isNotEmpty()
         val notifyChats = Notifier.enabled(app, Notifier.CHATS)
         val today = ZonedDateTime.now()
         val notifyTasks = Notifier.enabled(app, Notifier.TASKS) && TaskDigest.isDue(today, settings.tasksNotifiedOn())
         if (!widgets && !notifyChats && !notifyTasks) return@withLock
-        val api = LifeHubApi(origin)
+        val api = LifeHubApi(origin, access)
         val startedAt = System.currentTimeMillis()
 
         val (tasks, chats, status, unread) = coroutineScope {
@@ -67,6 +72,7 @@ object Sync {
             Notifier.showTasks(app, tasks.value)
             settings.setTasksNotifiedOn(today.toLocalDate())
         }
+        if (settings.origin() == origin) notifySignIn(app, listOf(tasks, chats, status, unread))
         if (!widgets) return@withLock
         // A widget mutation that finished meanwhile makes this task list stale.
         val discardTasks = settings.lastMutationAt() > startedAt
@@ -75,6 +81,20 @@ object Sync {
             Projection.merge(previous, origin.value, tasks, chats, status, unread, now, discardTasks)
         }
         HeuteWidget().updateAll(app)
+    }
+
+    /** One notification when life-hub starts to require a sign-in; it goes away once requests work again. */
+    private suspend fun notifySignIn(context: Context, outcomes: List<Outcome<*>>) {
+        val cache = WidgetCache(context)
+        val notified = cache.signInNotified()
+        if (Projection.signInRequired(outcomes)) {
+            if (notified || !Notifier.enabled(context, Notifier.SIGN_IN)) return
+            Notifier.showSignIn(context)
+            cache.setSignInNotified(true)
+        } else if (notified && outcomes.any { it is Outcome.Ok }) {
+            Notifier.cancelSignIn(context)
+            cache.setSignInNotified(false)
+        }
     }
 
     /**
@@ -112,7 +132,7 @@ object Sync {
         val settings = Settings(app)
         val cache = WidgetCache(app)
         val ok = settings.origin()?.let { origin ->
-            attempt(true) { LifeHubApi(origin).completeTask(id) } is Outcome.Ok
+            attempt(true) { LifeHubApi(origin, DeviceAccess.get(app)).completeTask(id) } is Outcome.Ok
         } ?: false
         if (ok) settings.markMutation(System.currentTimeMillis())
         cache.update { snapshot ->
@@ -180,6 +200,8 @@ object Sync {
             Outcome.Ok(block())
         } catch (e: CancellationException) {
             throw e
+        } catch (_: SignInRequiredException) {
+            Outcome.SignInRequired
         } catch (_: Exception) {
             Outcome.Failed
         }

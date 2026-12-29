@@ -27,6 +27,9 @@ home screen widget for tasks, status, chats and feeds.
 - Notifies you about new agent chats and, each morning at about 08:00, about
   overdue and due-today tasks. Agent chats arrive with the background refresh
   (every 15 to 60 minutes), not instantly.
+- Uses life-hub's own sign-in: after you sign in once inside the app, the widget
+  and notifications get a key of their own, without anything to copy. The app
+  never stores your password.
 - Talks only to the existing life-hub `/api/v1/*` API; nothing changes on the
   server.
 
@@ -42,6 +45,21 @@ signed APK. On first start, enter your server address, e.g.
 widget list and choose which blocks it shows and how opaque its background is.
 For notifications, tap "Benachrichtigungen" in the app settings and allow
 them; each kind can be switched off in Android's notification settings.
+
+### Signing in
+
+Signing in is optional as long as your life-hub does not require it. It needs
+life-hub 0.32 or newer.
+
+1. In the app, open **Mehr → Konto → Anmelden** and sign in.
+2. Go back to the home screen. Under **Mehr → API-Schlüssel**, life-hub now
+   lists the key "Android-App" with the time it was last used.
+
+The key is stored encrypted on the device, is not part of Android's backup, and
+ends when you sign out or change the server address. If you lose the phone,
+revoke "Android-App" in life-hub: that also signs the app out. When life-hub
+requires a sign-in and the access has ended, the widget and a notification say
+"Bitte neu anmelden".
 
 ## Building
 

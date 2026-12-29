@@ -138,6 +138,10 @@ private fun WidgetContent(snapshot: Snapshot?, configured: Boolean, config: Widg
                 GlanceModifier.clickable(actionStartActivity(DeepLink.intent(context, "/"))),
             )
             snapshot == null -> Message("Wird geladen …")
+            snapshot.signInRequired -> Message(
+                "Bitte neu anmelden",
+                GlanceModifier.fillMaxWidth().clickable(actionStartActivity(DeepLink.intent(context, DeepLink.SIGN_IN))),
+            )
             else -> LazyColumn(modifier = GlanceModifier.fillMaxWidth()) {
                 if (config.tasks) tasksBlock(snapshot)
                 if (config.chats) chatsBlock(snapshot)

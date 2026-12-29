@@ -14,6 +14,9 @@ val ApiJson = Json {
 data class HealthDto(val status: String = "", val version: String = "")
 
 @Serializable
+class CreatedKeyDto(val key: String = "")
+
+@Serializable
 data class CockpitDto(val tasks: TaskSummaryDto? = null)
 
 @Serializable

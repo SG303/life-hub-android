@@ -109,7 +109,7 @@ class Settings(context: Context) {
     }
 }
 
-/** The widget display cache. Unreadable data (e.g. after a schema change) counts as empty. */
+/** The widget display cache, plus what is only true on this device. Unreadable data (e.g. after a schema change) counts as empty. */
 class WidgetCache(context: Context) {
     private val store = context.applicationContext.cacheStore
 
@@ -124,12 +124,22 @@ class WidgetCache(context: Context) {
         }
     }
 
-    suspend fun clear() = update { null }
+    /** "Bitte neu anmelden" was notified; once is enough until a request works again. */
+    suspend fun signInNotified(): Boolean = store.data.first()[SIGN_IN_NOTIFIED] ?: false
+
+    suspend fun setSignInNotified(notified: Boolean) {
+        store.edit { it[SIGN_IN_NOTIFIED] = notified }
+    }
+
+    suspend fun clear() {
+        store.edit { it.clear() }
+    }
 
     private fun decode(json: String): Snapshot? =
         runCatching { StorageJson.decodeFromString<Snapshot>(json) }.getOrNull()?.takeIf { it.schema == Snapshot.SCHEMA }
 
     private companion object {
         val SNAPSHOT = stringPreferencesKey("snapshot")
+        val SIGN_IN_NOTIFIED = booleanPreferencesKey("sign_in_notified")
     }
 }

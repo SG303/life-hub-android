@@ -61,23 +61,33 @@ Signing needs the repository secrets `LIFEHUB_KEYSTORE_BASE64`,
   data, only configuration and a small display cache. API contracts, routes
   and security rules (CSRF `Origin` check) come from `SG303/life-hub`; no
   server changes are required for this app.
-- **HTTPS only, private network trust model:** no in-app login (matches
-  life-hub v1). The server URL is entered on the device and is never
-  hardcoded, committed or logged.
+- **HTTPS only, private network trust model:** the server URL is entered on the
+  device and is never hardcoded, committed or logged.
+- **Sign-in and device key** (`auth/`): the user signs in on life-hub's own page
+  in the WebView; the app has no login form and never sees the password. With
+  the session cookie it calls `POST /api/v1/auth/keys` once; the widget and
+  notifications then send only that key, never the session. `Access` makes all
+  decisions (get, drop, ask for a sign-in) and has unit tests. A key belongs to
+  one server and one session, is sent only to that server, is encrypted with the
+  Android Keystore and never appears in logs, errors or intents. Only a 401,
+  signing out or a new address drops it, never a network or server error.
+  life-hub without a required sign-in, or an older one, must keep working
+  without a key and without any message.
 - **UI language vs. repo language:** user-facing strings are German with Swiss
   spelling (`ss`, never `ß`); code, comments, commits and docs are English.
 - **Signing:** the release keystore and its passwords live only in GitHub
   Actions secrets (plus the owner's offline backup), never in Git.
 - **Layout** (`app/src/main/java/io/github/sg303/lifehub/`): `web/` (WebView
   shell, link policy, deep links), `settings/`, `widget/` (Glance widget,
-  snapshot projection, configuration), `notify/` (notification channels and
-  rules for agent chats and due tasks), `sync/` (refresh and check-off via
-  WorkManager), `api/` (HTTPS client and DTOs), `core/` (server origin,
-  DataStore).
+  snapshot projection, configuration), `auth/` (device key and WebView
+  session), `notify/` (notification channels and rules for agent chats, due
+  tasks and the sign-in), `sync/` (refresh and check-off via WorkManager),
+  `api/` (HTTPS client and DTOs), `core/` (server origin, DataStore).
 - **Widget data flow:** no network calls in Glance code. Workers fetch,
   `Projection.merge` builds a small snapshot (kept per section on failure), the
   widget renders it from DataStore. The display cache lives in its own
-  DataStore file, excluded from backup (`data_extraction_rules.xml`).
+  DataStore file. It, the device key and the WebView data are excluded from
+  backup (`data_extraction_rules.xml`).
 - **Notifications:** one channel per kind, switched in Android's notification
   settings; the app has no switches of its own. They come from the same
   refresh (polling, no push service). `Sync.reschedule` keeps background work

@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Settings may be backed up; the widget display cache holds personal data and is not. -->
+<!-- Settings may be backed up. Not backed up: the widget display cache (personal data), the key of
+     this device and the WebView data with the life-hub session. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="datastore/widget_cache.preferences_pb" />
+        <exclude domain="file" path="datastore/access.preferences_pb" />
+        <exclude domain="root" path="app_webview" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="datastore/widget_cache.preferences_pb" />
+        <exclude domain="file" path="datastore/access.preferences_pb" />
+        <exclude domain="root" path="app_webview" />
     </device-transfer>
 </data-extraction-rules>

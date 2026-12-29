@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-29
+
+### Added
+
+- Sign in once on life-hub's own page (Mehr → Konto → Anmelden, life-hub 0.32 or newer), and the widget and notifications get their access by themselves: the app fetches a key of its own ("Android-App" under Mehr → API-Schlüssel) and stores it encrypted. There is nothing to copy, and the app never stores your password. As long as life-hub does not require a sign-in, everything also works without one.
+- When life-hub requires a sign-in and the access has ended, the widget and one notification say "Bitte neu anmelden"; a tap opens the sign-in page. Android's notification settings have a new kind "Anmeldung" for it.
+
+### Fixed
+
+- Checking off a task and the refresh button in the widget work again in the released app; they did nothing there.
+
+### Security
+
+- The app's key and the WebView data, including the life-hub session, are left out of Android's cloud backup and device transfer.
+
 ## [0.6.1] - 2026-12-29
 
 ### Changed
@@ -65,7 +80,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Heute" home screen widget with a status header (agent, unread chats, last update, refresh), tasks you can check off and open chats; each widget chooses its blocks.
 - Background refresh while a widget exists, and right after leaving the app.
 
-[Unreleased]: https://github.com/SG303/life-hub-android/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/SG303/life-hub-android/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/SG303/life-hub-android/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/SG303/life-hub-android/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/SG303/life-hub-android/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/SG303/life-hub-android/compare/v0.4.0...v0.5.0
