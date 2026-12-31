@@ -2,9 +2,11 @@ package io.github.sg303.lifehub.widget
 
 import android.content.Context
 import android.content.res.Configuration
+import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,7 +34,6 @@ import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
-import androidx.glance.color.ColorProvider as DayNightColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -52,20 +53,36 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import io.github.sg303.lifehub.R
 import io.github.sg303.lifehub.core.Settings
+import io.github.sg303.lifehub.core.Texts
 import io.github.sg303.lifehub.core.WidgetCache
+import io.github.sg303.lifehub.core.texts
 import io.github.sg303.lifehub.sync.Sync
 import io.github.sg303.lifehub.ui.WidgetColors
 import io.github.sg303.lifehub.web.DeepLink
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAccessor
 import java.util.Locale
+import androidx.glance.color.ColorProvider as DayNightColorProvider
 
 /** The "Heute" widget: a status header plus the blocks chosen per widget instance. */
 class HeuteWidget : GlanceAppWidget() {
+
+    companion object {
+        private val languageChanges = MutableStateFlow(0)
+
+        /** After a language change: a running Glance session would otherwise keep the old texts. */
+        suspend fun redraw(context: Context) {
+            languageChanges.update { it + 1 }
+            HeuteWidget().updateAll(context)
+        }
+    }
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val appWidgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
@@ -78,12 +95,15 @@ class HeuteWidget : GlanceAppWidget() {
             val snapshot by cache.snapshot.collectAsState(initialSnapshot)
             val origin by settings.origin.collectAsState(initialOrigin)
             val config by settings.widgetConfig(appWidgetId).collectAsState(null)
-            GlanceTheme(colors = WidgetColors) {
-                WidgetContent(
-                    snapshot = snapshot?.takeIf { it.origin == origin?.value },
-                    configured = origin != null,
-                    config = config ?: WidgetConfig(),
-                )
+            val language by languageChanges.collectAsState()
+            key(language) {
+                GlanceTheme(colors = WidgetColors) {
+                    WidgetContent(
+                        snapshot = snapshot?.takeIf { it.origin == origin?.value },
+                        configured = origin != null,
+                        config = config ?: WidgetConfig(),
+                    )
+                }
             }
         }
     }
@@ -134,12 +154,12 @@ private fun WidgetContent(snapshot: Snapshot?, configured: Boolean, config: Widg
         Spacer(GlanceModifier.height(6.dp))
         when {
             !configured -> Message(
-                "Server in der App einrichten",
+                context.getString(R.string.widget_no_server),
                 GlanceModifier.clickable(actionStartActivity(DeepLink.intent(context, "/"))),
             )
-            snapshot == null -> Message("Wird geladen …")
+            snapshot == null -> Message(context.getString(R.string.widget_loading))
             snapshot.signInRequired -> Message(
-                "Bitte neu anmelden",
+                context.getString(R.string.sign_in_again),
                 GlanceModifier.fillMaxWidth().clickable(actionStartActivity(DeepLink.intent(context, DeepLink.SIGN_IN))),
             )
             else -> LazyColumn(modifier = GlanceModifier.fillMaxWidth()) {
@@ -156,9 +176,9 @@ private fun Header(snapshot: Snapshot?) {
     val colors = GlanceTheme.colors
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         val (dotColor, agentLabel) = when (snapshot?.agent) {
-            AgentState.READY -> colors.primary to "Agent bereit"
-            AgentState.UNREACHABLE -> colors.error to "Agent nicht erreichbar"
-            AgentState.NOT_CONFIGURED, null -> colors.outline to "Agent nicht eingerichtet"
+            AgentState.READY -> colors.primary to context.getString(R.string.agent_ready)
+            AgentState.UNREACHABLE -> colors.error to context.getString(R.string.agent_unreachable)
+            AgentState.NOT_CONFIGURED, null -> colors.outline to context.getString(R.string.agent_not_configured)
         }
         Row(
             modifier = GlanceModifier.clickable(actionStartActivity(DeepLink.intent(context, "/"))),
@@ -167,7 +187,7 @@ private fun Header(snapshot: Snapshot?) {
             Box(GlanceModifier.size(9.dp).cornerRadius(5.dp).background(dotColor)) {}
             Spacer(GlanceModifier.width(7.dp))
             Text(
-                "Heute",
+                context.getString(R.string.widget_name),
                 style = TextStyle(color = colors.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold),
                 maxLines = 1,
             )
@@ -181,7 +201,7 @@ private fun Header(snapshot: Snapshot?) {
         if (unread > 0) {
             Spacer(GlanceModifier.width(8.dp))
             Text(
-                "$unread neu",
+                context.texts().quantity(R.plurals.unread_badge, unread),
                 modifier = GlanceModifier
                     .background(colors.primaryContainer)
                     .cornerRadius(10.dp)
@@ -195,7 +215,7 @@ private fun Header(snapshot: Snapshot?) {
         if (snapshot?.offline == true) {
             Image(
                 provider = ImageProvider(R.drawable.ic_cloud_off),
-                contentDescription = "Offline",
+                contentDescription = context.getString(R.string.offline),
                 modifier = GlanceModifier.size(15.dp),
                 colorFilter = ColorFilter.tint(colors.error),
             )
@@ -203,14 +223,14 @@ private fun Header(snapshot: Snapshot?) {
         }
         snapshot?.updatedAt?.let {
             Text(
-                standLabel(it),
+                standLabel(it, context.texts()),
                 style = TextStyle(color = if (snapshot.offline) colors.error else colors.onSurfaceVariant, fontSize = 12.sp),
                 maxLines = 1,
             )
         }
         Image(
             provider = ImageProvider(R.drawable.ic_refresh),
-            contentDescription = "Aktualisieren",
+            contentDescription = context.getString(R.string.refresh),
             modifier = GlanceModifier.size(36.dp).padding(8.dp).clickable(actionRunCallback<RefreshAction>()),
             colorFilter = ColorFilter.tint(colors.onSurfaceVariant),
         )
@@ -218,35 +238,35 @@ private fun Header(snapshot: Snapshot?) {
 }
 
 private fun LazyListScope.tasksBlock(snapshot: Snapshot) {
-    item(itemId = ID_TASKS_HEADER) { BlockHeader("Aufgaben", actionLabel = "Neue Aufgabe", path = "/aufgaben?neu") }
+    item(itemId = ID_TASKS_HEADER) { BlockHeader(R.string.tasks, actionLabel = R.string.new_task, path = "/aufgaben?neu") }
     val tasks = snapshot.tasks
     if (tasks == null) {
-        item(itemId = ID_TASKS_EMPTY) { Message("Noch keine Daten") }
+        item(itemId = ID_TASKS_EMPTY) { Message(R.string.no_data) }
         return
     }
     if (tasks.overdue.isNotEmpty()) {
-        item(itemId = ID_OVERDUE) { GroupLabel("Überfällig", warn = true) }
+        item(itemId = ID_OVERDUE) { GroupLabel(R.string.overdue, warn = true) }
         items(tasks.overdue, itemId = { it.id }) { TaskLine(it, snapshot, overdue = true) }
     }
     if (tasks.dueToday.isNotEmpty()) {
-        item(itemId = ID_TODAY) { GroupLabel("Heute") }
+        item(itemId = ID_TODAY) { GroupLabel(R.string.today) }
         items(tasks.dueToday, itemId = { it.id }) { TaskLine(it, snapshot, overdue = false) }
     }
     if (tasks.overdue.isEmpty() && tasks.dueToday.isEmpty()) {
-        item(itemId = ID_TASKS_EMPTY) { Message("Heute ist nichts fällig.") }
+        item(itemId = ID_TASKS_EMPTY) { Message(R.string.nothing_due) }
     }
     if (tasks.upcoming.isNotEmpty()) {
-        item(itemId = ID_UPCOMING) { GroupLabel("Demnächst") }
+        item(itemId = ID_UPCOMING) { GroupLabel(R.string.upcoming) }
         items(tasks.upcoming, itemId = { it.id }) { TaskLine(it, snapshot, overdue = false, showDate = true) }
     }
 }
 
 private fun LazyListScope.chatsBlock(snapshot: Snapshot) {
-    item(itemId = ID_CHATS_HEADER) { BlockHeader("Chats", actionLabel = "Agent fragen", path = "/chat?neu", textAction = true) }
+    item(itemId = ID_CHATS_HEADER) { BlockHeader(R.string.chats, actionLabel = R.string.ask_agent, path = "/chat?neu", textAction = true) }
     val chats = snapshot.chats
     when {
-        chats == null -> item(itemId = ID_CHATS_EMPTY) { Message("Noch keine Daten") }
-        chats.isEmpty() -> item(itemId = ID_CHATS_EMPTY) { Message("Keine offenen Chats.") }
+        chats == null -> item(itemId = ID_CHATS_EMPTY) { Message(R.string.no_data) }
+        chats.isEmpty() -> item(itemId = ID_CHATS_EMPTY) { Message(R.string.no_open_chats) }
         else -> {
             items(chats, itemId = { CHAT_ID_OFFSET + it.id }) { ChatCard(it) }
             item(itemId = ID_CHATS_ALL) { AllChatsLink() }
@@ -255,7 +275,7 @@ private fun LazyListScope.chatsBlock(snapshot: Snapshot) {
 }
 
 @Composable
-private fun BlockHeader(title: String, actionLabel: String, path: String, textAction: Boolean = false) {
+private fun BlockHeader(@StringRes title: Int, @StringRes actionLabel: Int, path: String, textAction: Boolean = false) {
     val context = LocalContext.current
     val colors = GlanceTheme.colors
     val open = actionStartActivity(DeepLink.intent(context, path))
@@ -264,13 +284,13 @@ private fun BlockHeader(title: String, actionLabel: String, path: String, textAc
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            title,
+            context.getString(title),
             modifier = GlanceModifier.defaultWeight(),
             style = TextStyle(color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.Bold),
         )
         if (textAction) {
             Text(
-                actionLabel,
+                context.getString(actionLabel),
                 modifier = GlanceModifier
                     .background(colors.secondaryContainer)
                     .cornerRadius(12.dp)
@@ -281,7 +301,7 @@ private fun BlockHeader(title: String, actionLabel: String, path: String, textAc
         } else {
             Image(
                 provider = ImageProvider(R.drawable.ic_add),
-                contentDescription = actionLabel,
+                contentDescription = context.getString(actionLabel),
                 modifier = GlanceModifier
                     .size(28.dp)
                     .background(colors.secondaryContainer)
@@ -295,9 +315,9 @@ private fun BlockHeader(title: String, actionLabel: String, path: String, textAc
 }
 
 @Composable
-private fun GroupLabel(text: String, warn: Boolean = false) {
+private fun GroupLabel(@StringRes text: Int, warn: Boolean = false) {
     Text(
-        text,
+        LocalContext.current.getString(text),
         modifier = GlanceModifier.padding(top = 4.dp),
         style = TextStyle(
             color = if (warn) GlanceTheme.colors.error else GlanceTheme.colors.onSurfaceVariant,
@@ -316,7 +336,7 @@ private fun TaskLine(task: TaskRow, snapshot: Snapshot, overdue: Boolean, showDa
         CheckBox(
             checked = pending,
             onCheckedChange = actionRunCallback<CompleteTaskAction>(actionParametersOf(TaskIdKey to task.id)),
-            modifier = GlanceModifier.semantics { contentDescription = "${task.title} erledigen" },
+            modifier = GlanceModifier.semantics { contentDescription = context.getString(R.string.complete_task, task.title) },
         )
         Text(
             task.title,
@@ -327,8 +347,9 @@ private fun TaskLine(task: TaskRow, snapshot: Snapshot, overdue: Boolean, showDa
             maxLines = 2,
         )
         val meta = listOfNotNull(
-            "Agent".takeIf { task.byAgent },
-            task.dueDate?.takeIf { overdue || showDate }?.let(::dateLabel) ?: "ohne Datum".takeIf { showDate },
+            context.getString(R.string.by_agent_short).takeIf { task.byAgent },
+            task.dueDate?.takeIf { overdue || showDate }?.let { dateLabel(it, context.texts()) }
+                ?: context.getString(R.string.no_date).takeIf { showDate },
         ).joinToString("  ")
         if (meta.isNotEmpty()) {
             Spacer(GlanceModifier.width(6.dp))
@@ -347,7 +368,7 @@ private fun ChatCard(chat: ChatRow) {
     val colors = GlanceTheme.colors
     val meta = if (chat.unread) colors.onPrimaryContainer else colors.onSurfaceVariant
     val metaStyle = TextStyle(color = meta, fontSize = 12.sp)
-    val time = chat.updatedAt?.let { chatTimeLabel(it, ZonedDateTime.now()) }
+    val time = chat.updatedAt?.let { chatTimeLabel(it, ZonedDateTime.now(), context.texts()) }
     // Glance has no margins: the outer box spaces the cards, the inner one is the card.
     Box(modifier = GlanceModifier.fillMaxWidth().padding(top = 6.dp)) {
         Column(
@@ -379,7 +400,7 @@ private fun ChatCard(chat: ChatRow) {
                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (chat.unread) {
                         Text(
-                            "Neu",
+                            context.getString(R.string.chat_new),
                             modifier = GlanceModifier
                                 .background(colors.primary)
                                 .cornerRadius(8.dp)
@@ -391,12 +412,12 @@ private fun ChatCard(chat: ChatRow) {
                     }
                     if (chat.pinned) {
                         MetaIcon(R.drawable.ic_push_pin, meta)
-                        Text("Angeheftet", style = metaStyle, maxLines = 1)
+                        Text(context.getString(R.string.chat_pinned), style = metaStyle, maxLines = 1)
                         Spacer(GlanceModifier.width(8.dp))
                     }
                     if (chat.byAgent) {
                         MetaIcon(R.drawable.ic_chat_bubble, meta)
-                        Text("Vom Agent", style = metaStyle, maxLines = 1)
+                        Text(context.getString(R.string.chat_by_agent), style = metaStyle, maxLines = 1)
                     }
                 }
             }
@@ -426,13 +447,16 @@ private fun AllChatsLink() {
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            "Alle Chats öffnen",
+            context.getString(R.string.open_all_chats),
             modifier = GlanceModifier.padding(vertical = 8.dp),
             style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 12.sp, fontWeight = FontWeight.Medium),
             maxLines = 1,
         )
     }
 }
+
+@Composable
+private fun Message(@StringRes text: Int) = Message(LocalContext.current.getString(text))
 
 @Composable
 private fun Message(text: String, modifier: GlanceModifier = GlanceModifier) {
@@ -457,29 +481,30 @@ private fun ColorProvider.withAlpha(context: Context, alpha: Float): ColorProvid
     return DayNightColorProvider(day = resolve(night = false), night = resolve(night = true))
 }
 
-private val SwissGerman = Locale.forLanguageTag("de-CH")
+private fun format(time: TemporalAccessor, @StringRes pattern: Int, texts: Texts): String =
+    DateTimeFormatter.ofPattern(texts.text(pattern), Locale.forLanguageTag(texts.text(R.string.format_locale))).format(time)
 
-private fun dateLabel(isoDate: String): String = runCatching {
-    LocalDate.parse(isoDate).format(DateTimeFormatter.ofPattern("EEE d.M.", SwissGerman))
+private fun dateLabel(isoDate: String, texts: Texts): String = runCatching {
+    format(LocalDate.parse(isoDate), R.string.pattern_task_date, texts)
 }.getOrDefault(isoDate)
 
-/** When a chat was last active: time today, "gestern", weekday within a week, else the date. */
-internal fun chatTimeLabel(epochMillis: Long, now: ZonedDateTime): String {
+/** When a chat was last active: time today, "yesterday", weekday within a week, else the date. */
+internal fun chatTimeLabel(epochMillis: Long, now: ZonedDateTime, texts: Texts): String {
     val time = Instant.ofEpochMilli(epochMillis).atZone(now.zone)
     val days = ChronoUnit.DAYS.between(time.toLocalDate(), now.toLocalDate())
     val pattern = when {
-        days <= 0L -> "HH:mm"
-        days == 1L -> return "gestern"
-        days < 7L -> "EEE"
-        else -> "d.M."
+        days <= 0L -> R.string.pattern_time
+        days == 1L -> return texts.text(R.string.yesterday)
+        days < 7L -> R.string.pattern_weekday
+        else -> R.string.pattern_day
     }
-    return time.format(DateTimeFormatter.ofPattern(pattern, SwissGerman))
+    return format(time, pattern, texts)
 }
 
-private fun standLabel(epochMillis: Long): String {
+private fun standLabel(epochMillis: Long, texts: Texts): String {
     val time = Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault())
-    val pattern = if (time.toLocalDate() == LocalDate.now()) "HH:mm" else "d.M. HH:mm"
-    return "Stand " + time.format(DateTimeFormatter.ofPattern(pattern, SwissGerman))
+    val pattern = if (time.toLocalDate() == LocalDate.now()) R.string.pattern_time else R.string.pattern_day_time
+    return texts.text(R.string.as_of, format(time, pattern, texts))
 }
 
 private const val ID_TASKS_HEADER = -1L

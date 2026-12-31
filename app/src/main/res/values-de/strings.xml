@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- App, launcher shortcuts and widget picker -->
+    <string name="settings">Einstellungen</string>
+    <string name="widget_name">Heute</string>
+    <string name="widget_description">Aufgaben, Chats und Agent-Status aus deinem Life Hub</string>
+    <string name="shortcut_new_chat">Neuer Chat</string>
+    <string name="shortcut_new_task">Neue Aufgabe</string>
+    <string name="shortcut_feeds">Feeds</string>
+
+    <!-- Dates and times: the locale and patterns that belong to this language -->
+    <string name="format_locale">de-CH</string>
+    <string name="pattern_task_date">EEE d.M.</string>
+    <string name="pattern_time">HH:mm</string>
+    <string name="pattern_weekday">EEE</string>
+    <string name="pattern_day">d.M.</string>
+    <string name="pattern_day_time">d.M. HH:mm</string>
+    <string name="yesterday">gestern</string>
+
+    <!-- Widget -->
+    <string name="widget_no_server">Server in der App einrichten</string>
+    <string name="widget_loading">Wird geladen …</string>
+    <string name="sign_in_again">Bitte neu anmelden</string>
+    <string name="agent_ready">Agent bereit</string>
+    <string name="agent_unreachable">Agent nicht erreichbar</string>
+    <string name="agent_not_configured">Agent nicht eingerichtet</string>
+    <plurals name="unread_badge">
+        <item quantity="one">%1$d neu</item>
+        <item quantity="other">%1$d neu</item>
+    </plurals>
+    <string name="offline">Offline</string>
+    <string name="as_of">Stand %1$s</string>
+    <string name="refresh">Aktualisieren</string>
+    <string name="tasks">Aufgaben</string>
+    <string name="new_task">Neue Aufgabe</string>
+    <string name="no_data">Noch keine Daten</string>
+    <string name="overdue">Überfällig</string>
+    <string name="today">Heute</string>
+    <string name="nothing_due">Heute ist nichts fällig.</string>
+    <string name="upcoming">Demnächst</string>
+    <string name="chats">Chats</string>
+    <string name="ask_agent">Agent fragen</string>
+    <string name="no_open_chats">Keine offenen Chats.</string>
+    <string name="complete_task">%1$s erledigen</string>
+    <string name="by_agent_short">Agent</string>
+    <string name="no_date">ohne Datum</string>
+    <string name="chat_new">Neu</string>
+    <string name="chat_pinned">Angeheftet</string>
+    <string name="chat_by_agent">Vom Agent</string>
+    <string name="open_all_chats">Alle Chats öffnen</string>
+
+    <!-- Widget configuration -->
+    <string name="config_title">Widget «Heute»</string>
+    <string name="config_intro">Oben stehen immer Agent-Status, ungelesene Chats und der Stand. Wähle, was darunter erscheint.</string>
+    <string name="config_tasks_description">Überfällig, heute und die nächsten drei</string>
+    <string name="config_chats_description">Ungelesene, angeheftete und aktive Chats</string>
+    <string name="config_no_server">Die App kennt deinen Server noch nicht. Bis du ihn einrichtest, bleibt das Widget leer.</string>
+    <string name="config_set_up_server">Server einrichten</string>
+    <string name="save">Speichern</string>
+    <string name="config_add">Widget hinzufügen</string>
+    <string name="opacity">Deckkraft</string>
+    <string name="opacity_value">%1$d %%</string>
+    <string name="opacity_description">Wie stark der Hintergrund des Widgets deckt. Text bleibt immer voll sichtbar.</string>
+    <string name="preview">Vorschau</string>
+
+    <!-- Settings -->
+    <string name="connect_title">Mit deinem Life Hub verbinden</string>
+    <string name="address_intro">Die Adresse deines Life-Hub-Servers, nur HTTPS und ohne Pfad. Sie bleibt auf diesem Gerät.</string>
+    <string name="address_label">Server-Adresse</string>
+    <string name="checking_connection">Verbindung wird geprüft …</string>
+    <string name="save_anyway">Trotzdem speichern</string>
+    <string name="connect">Verbinden</string>
+    <string name="background_title">Im Hintergrund aktualisieren</string>
+    <string name="background_description">Für Widget und Benachrichtigungen. Beim Verlassen der App sofort.</string>
+    <plurals name="minutes">
+        <item quantity="one">%1$d Min.</item>
+        <item quantity="other">%1$d Min.</item>
+    </plurals>
+    <string name="notifications_action">Benachrichtigungen einstellen</string>
+    <string name="notifications">Benachrichtigungen</string>
+    <string name="notifications_on">Agent-Chats und fällige Aufgaben. In den Android-Einstellungen ein- und ausschalten.</string>
+    <string name="notifications_off">Ausgeschaltet. Tippen, um sie zu erlauben.</string>
+    <string name="app_version">App-Version %1$s</string>
+    <string name="address_empty">Gib die Adresse ein.</string>
+    <string name="address_not_https">Die Adresse muss mit https:// beginnen.</string>
+    <string name="address_has_path">Nur die Server-Adresse, ohne Pfad wie /aufgaben.</string>
+    <string name="address_invalid">Das ist keine gültige Adresse, zum Beispiel https://hub.example.com.</string>
+    <string name="error_unknown_host">Server nicht gefunden. Stimmt die Adresse, und bist du im Heimnetz oder mit Tailscale verbunden?</string>
+    <string name="error_certificate">Der Server hat kein gültiges HTTPS-Zertifikat.</string>
+    <string name="error_timeout">Der Server antwortet nicht.</string>
+    <string name="error_status">Der Server antwortet mit Fehler %1$d.</string>
+    <string name="error_not_life_hub">Unter dieser Adresse läuft kein Life Hub.</string>
+    <string name="error_unreachable">Server nicht erreichbar. Bist du im Heimnetz oder mit Tailscale verbunden?</string>
+
+    <!-- Error screens and messages of the app shell -->
+    <string name="unreachable_title">Life Hub ist nicht erreichbar</string>
+    <string name="unreachable_body">Die App erreicht %1$s nicht. Bist du im Heimnetz oder mit Tailscale verbunden?</string>
+    <string name="certificate_title">Zertifikat nicht akzeptiert</string>
+    <string name="certificate_body">%1$s hat kein gültiges HTTPS-Zertifikat. Die App lädt die Seite deshalb nicht.</string>
+    <string name="retry">Erneut versuchen</string>
+    <string name="no_app_for_link">Keine App zum Öffnen dieses Links gefunden.</string>
+
+    <!-- Notifications -->
+    <string name="channel_chats">Nachrichten vom Agenten</string>
+    <string name="channel_chats_description">Ungelesene Chats, je nach Intervall verzögert</string>
+    <string name="channel_tasks">Fällige Aufgaben</string>
+    <string name="channel_tasks_description">Täglich etwa um 08:00, nur wenn etwas fällig ist</string>
+    <string name="channel_sign_in">Anmeldung</string>
+    <string name="channel_sign_in_description">Wenn du dich neu anmelden musst</string>
+    <string name="due_today">Heute fällig</string>
+    <plurals name="overdue_count">
+        <item quantity="one">%1$d überfällig</item>
+        <item quantity="other">%1$d überfällig</item>
+    </plurals>
+    <plurals name="due_today_count">
+        <item quantity="one">%1$d heute fällig</item>
+        <item quantity="other">%1$d heute fällig</item>
+    </plurals>
+    <string name="overdue_line">Überfällig: %1$s</string>
+    <plurals name="more_count">
+        <item quantity="one">+%1$d weitere</item>
+        <item quantity="other">+%1$d weitere</item>
+    </plurals>
+    <string name="done">Erledigt</string>
+    <string name="sign_in_notification_text">Widget und Benachrichtigungen haben keinen Zugang mehr.</string>
+    <string name="new_message">Neue Nachricht vom Agenten</string>
+    <plurals name="new_messages_count">
+        <item quantity="one">%1$d neue Nachricht vom Agenten</item>
+        <item quantity="other">%1$d neue Nachrichten vom Agenten</item>
+    </plurals>
+</resources>

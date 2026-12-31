@@ -11,6 +11,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -163,7 +166,8 @@ class SettingsActivity : ComponentActivity() {
 private sealed interface Check {
     data object Idle : Check
     data object Running : Check
-    data class Failed(val message: String) : Check
+    /** [status] fills the placeholder of [message], if it has one. */
+    data class Failed(@StringRes val message: Int, val status: Int? = null) : Check
 }
 
 @Composable
@@ -182,7 +186,7 @@ private fun SettingsScreen(
     var showInputError by rememberSaveable { mutableStateOf(false) }
     val parsed = ServerOrigin.parse(address)
     val origin = (parsed as? ServerOrigin.ParseResult.Valid)?.origin
-    val inputError = (parsed as? ServerOrigin.ParseResult.Invalid)?.reason?.let(::reasonText)
+    val inputError = (parsed as? ServerOrigin.ParseResult.Invalid)?.reason?.let { stringResource(reasonText(it)) }
 
     fun connect() {
         showInputError = true
@@ -196,7 +200,7 @@ private fun SettingsScreen(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Check.Failed(errorText(e))
+                Check.Failed(errorText(e), (e as? HttpStatusException)?.status)
             }
         }
     }
@@ -210,13 +214,13 @@ private fun SettingsScreen(
             .padding(horizontal = 24.dp, vertical = 32.dp),
     ) {
         Text(
-            if (firstRun) "Mit deinem Life Hub verbinden" else "Einstellungen",
+            stringResource(if (firstRun) R.string.connect_title else R.string.settings),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onBackground,
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            "Die Adresse deines Life-Hub-Servers, nur HTTPS und ohne Pfad. Sie bleibt auf diesem Gerät.",
+            stringResource(R.string.address_intro),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -228,7 +232,7 @@ private fun SettingsScreen(
                 check = Check.Idle
             },
             modifier = Modifier.fillMaxWidth(),
-            label = { Text("Server-Adresse") },
+            label = { Text(stringResource(R.string.address_label)) },
             placeholder = { Text("https://hub.example.com") },
             singleLine = true,
             isError = showInputError && inputError != null,
@@ -241,24 +245,25 @@ private fun SettingsScreen(
             Check.Running -> Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.padding(start = 10.dp))
-                Text("Verbindung wird geprüft …", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.checking_connection), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             is Check.Failed -> Column {
-                Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = { origin?.let(onSave) }) { Text("Trotzdem speichern") }
+                val message = state.status?.let { stringResource(state.message, it) } ?: stringResource(state.message)
+                Text(message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = { origin?.let(onSave) }) { Text(stringResource(R.string.save_anyway)) }
             }
             Check.Idle -> Unit
         }
         Spacer(Modifier.height(16.dp))
         Button(onClick = ::connect, enabled = check != Check.Running, modifier = Modifier.fillMaxWidth()) {
-            Text("Verbinden")
+            Text(stringResource(R.string.connect))
         }
 
         Spacer(Modifier.height(40.dp))
-        Text("Im Hintergrund aktualisieren", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+        Text(stringResource(R.string.background_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(4.dp))
         Text(
-            "Für Widget und Benachrichtigungen. Beim Verlassen der App sofort.",
+            stringResource(R.string.background_description),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -269,27 +274,24 @@ private fun SettingsScreen(
                     selected = minutes == refreshMinutes,
                     onClick = { onRefreshMinutes(minutes) },
                     shape = SegmentedButtonDefaults.itemShape(index, Settings.REFRESH_CHOICES.size),
-                ) { Text("$minutes Min.") }
+                ) { Text(pluralStringResource(R.plurals.minutes, minutes, minutes)) }
             }
         }
 
         Spacer(Modifier.height(28.dp))
+        val notificationsAction = stringResource(R.string.notifications_action)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClickLabel = "Benachrichtigungen einstellen", onClick = onNotifications)
+                .clickable(onClickLabel = notificationsAction, onClick = onNotifications)
                 .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Benachrichtigungen", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
+                Text(stringResource(R.string.notifications), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    if (notificationsOn) {
-                        "Agent-Chats und fällige Aufgaben. In den Android-Einstellungen ein- und ausschalten."
-                    } else {
-                        "Ausgeschaltet. Tippen, um sie zu erlauben."
-                    },
+                    stringResource(if (notificationsOn) R.string.notifications_on else R.string.notifications_off),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -304,25 +306,27 @@ private fun SettingsScreen(
 
         Spacer(Modifier.height(40.dp))
         Text(
-            "App-Version ${BuildConfig.VERSION_NAME}",
+            stringResource(R.string.app_version, BuildConfig.VERSION_NAME),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
 
-private fun reasonText(reason: ServerOrigin.Reason): String = when (reason) {
-    ServerOrigin.Reason.EMPTY -> "Gib die Adresse ein."
-    ServerOrigin.Reason.NOT_HTTPS -> "Die Adresse muss mit https:// beginnen."
-    ServerOrigin.Reason.HAS_PATH -> "Nur die Server-Adresse, ohne Pfad wie /aufgaben."
-    ServerOrigin.Reason.INVALID -> "Das ist keine gültige Adresse, zum Beispiel https://hub.example.com."
+@StringRes
+private fun reasonText(reason: ServerOrigin.Reason): Int = when (reason) {
+    ServerOrigin.Reason.EMPTY -> R.string.address_empty
+    ServerOrigin.Reason.NOT_HTTPS -> R.string.address_not_https
+    ServerOrigin.Reason.HAS_PATH -> R.string.address_has_path
+    ServerOrigin.Reason.INVALID -> R.string.address_invalid
 }
 
-private fun errorText(e: Exception): String = when (e) {
-    is UnknownHostException -> "Server nicht gefunden. Stimmt die Adresse, und bist du im Heimnetz oder mit Tailscale verbunden?"
-    is SSLException -> "Der Server hat kein gültiges HTTPS-Zertifikat."
-    is SocketTimeoutException -> "Der Server antwortet nicht."
-    is HttpStatusException -> "Der Server antwortet mit Fehler ${e.status}."
-    is UnexpectedResponseException -> "Unter dieser Adresse läuft kein Life Hub."
-    else -> "Server nicht erreichbar. Bist du im Heimnetz oder mit Tailscale verbunden?"
+@StringRes
+private fun errorText(e: Exception): Int = when (e) {
+    is UnknownHostException -> R.string.error_unknown_host
+    is SSLException -> R.string.error_certificate
+    is SocketTimeoutException -> R.string.error_timeout
+    is HttpStatusException -> R.string.error_status
+    is UnexpectedResponseException -> R.string.error_not_life_hub
+    else -> R.string.error_unreachable
 }

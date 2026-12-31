@@ -11,7 +11,7 @@ import io.github.sg303.lifehub.web.DeepLink
 
 internal data class LauncherShortcut(
     val id: String,
-    val label: String,
+    val labelRes: Int,
     val iconRes: Int,
     /** life-hub path opened via [DeepLink], or `null` for native [SettingsActivity]. */
     val deepLinkPath: String?,
@@ -20,6 +20,11 @@ internal data class LauncherShortcut(
 class LifeHubApplication : Application() {
     override fun onCreate() {
         super.onCreate()
+        applyLanguage()
+    }
+
+    /** Publishes every text Android keeps for the app: channel names and launcher shortcuts. */
+    fun applyLanguage() {
         Notifier.createChannels(this)
         // Dynamic launcher shortcuts, because static shortcuts would need the application ID,
         // which differs between debug and release builds.
@@ -30,7 +35,7 @@ class LifeHubApplication : Application() {
                 Intent(this, SettingsActivity::class.java).setAction(Intent.ACTION_VIEW)
             }
             ShortcutInfoCompat.Builder(this, item.id)
-                .setShortLabel(item.label)
+                .setShortLabel(getString(item.labelRes))
                 .setIcon(IconCompat.createWithResource(this, item.iconRes))
                 .setIntent(intent)
                 .setRank(rank)
@@ -42,10 +47,10 @@ class LifeHubApplication : Application() {
     internal companion object {
         // Matches life-hub's PWA shortcuts plus the native settings entry (4 total, Android's launcher limit).
         val SHORTCUTS = listOf(
-            LauncherShortcut("new_chat", "Neuer Chat", R.drawable.ic_shortcut_chat, "/chat?neu"),
-            LauncherShortcut("new_task", "Neue Aufgabe", R.drawable.ic_shortcut_task, "/aufgaben?neu"),
-            LauncherShortcut("feeds", "Feeds", R.drawable.ic_shortcut_feeds, "/feeds"),
-            LauncherShortcut("settings", "Einstellungen", R.drawable.ic_shortcut_settings, null),
+            LauncherShortcut("new_chat", R.string.shortcut_new_chat, R.drawable.ic_shortcut_chat, "/chat?neu"),
+            LauncherShortcut("new_task", R.string.shortcut_new_task, R.drawable.ic_shortcut_task, "/aufgaben?neu"),
+            LauncherShortcut("feeds", R.string.shortcut_feeds, R.drawable.ic_shortcut_feeds, "/feeds"),
+            LauncherShortcut("settings", R.string.settings, R.drawable.ic_shortcut_settings, null),
         )
     }
 }

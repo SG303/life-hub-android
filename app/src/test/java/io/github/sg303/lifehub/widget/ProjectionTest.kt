@@ -1,5 +1,6 @@
 package io.github.sg303.lifehub.widget
 
+import io.github.sg303.lifehub.ResourceTexts
 import io.github.sg303.lifehub.api.ApiJson
 import io.github.sg303.lifehub.api.ChatStatusDto
 import io.github.sg303.lifehub.api.CockpitDto
@@ -44,11 +45,16 @@ class ProjectionTest {
     @Test
     fun `chat time shows the time today, then gestern, weekday and date`() {
         val now = ZonedDateTime.of(2026, 12, 3, 18, 57, 0, 0, ZoneId.of("Europe/Zurich"))
-        fun label(daysAgo: Long, hour: Int) = chatTimeLabel(now.minusDays(daysAgo).withHour(hour).withMinute(5).toInstant().toEpochMilli(), now)
+        fun label(daysAgo: Long, hour: Int, folder: String = "values-de") =
+            chatTimeLabel(now.minusDays(daysAgo).withHour(hour).withMinute(5).toInstant().toEpochMilli(), now, ResourceTexts(folder))
         assertEquals("08:05", label(0, 8))
         assertEquals("gestern", label(1, 23))
         assertEquals("Mo.", label(3, 12))
         assertEquals("26.11.", label(7, 12))
+        assertEquals("08:05", label(0, 8, "values"))
+        assertEquals("yesterday", label(1, 23, "values"))
+        assertEquals("Mon", label(3, 12, "values"))
+        assertEquals("26 Nov", label(7, 12, "values"))
     }
 
     @Test
