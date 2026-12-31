@@ -17,7 +17,7 @@
 
 Native Android companion for [life-hub](https://github.com/SG303/life-hub):
 one app icon that opens your own life-hub server, plus a configurable "Heute"
-home screen widget for tasks, status, chats and feeds.
+(English: "Today") home screen widget for tasks, status, chats and feeds.
 
 - Opens your life-hub server (`https://` only) in a hardened WebView instead
   of the browser PWA, with app-icon shortcuts for "Neuer Chat", "Neue Aufgabe",
@@ -32,6 +32,11 @@ home screen widget for tasks, status, chats and feeds.
   never stores your password.
 - Talks only to the existing life-hub `/api/v1/*` API; nothing changes on the
   server.
+
+The app is in German and English. It follows the phone's language: German for
+any German region, English otherwise. From Android 13 you can also set it for
+this app only, under Android's settings → Apps → Life Hub → Language. The life-hub
+pages inside the app keep their own language setting.
 
 Android 12 or newer. The life-hub server must be reachable over HTTPS with a
 valid certificate (for example behind a reverse proxy or Tailscale Serve).

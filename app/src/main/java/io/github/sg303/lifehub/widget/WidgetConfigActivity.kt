@@ -42,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.lifecycle.lifecycleScope
+import io.github.sg303.lifehub.R
 import io.github.sg303.lifehub.core.Settings
 import io.github.sg303.lifehub.settings.SettingsActivity
 import io.github.sg303.lifehub.sync.Sync
@@ -128,10 +130,10 @@ private fun ConfigScreen(
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 32.dp),
     ) {
-        Text("Widget «Heute»", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
+        Text(stringResource(R.string.config_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground)
         Spacer(Modifier.height(8.dp))
         Text(
-            "Oben stehen immer Agent-Status, ungelesene Chats und der Stand. Wähle, was darunter erscheint.",
+            stringResource(R.string.config_intro),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -142,24 +144,24 @@ private fun ConfigScreen(
                 .clip(RoundedCornerShape(22.dp))
                 .background(MaterialTheme.colorScheme.surface),
         ) {
-            BlockSwitch("Aufgaben", "Überfällig, heute und die nächsten drei", tasks) { tasks = it }
-            BlockSwitch("Chats", "Ungelesene, angeheftete und aktive Chats", chats) { chats = it }
+            BlockSwitch(stringResource(R.string.tasks), stringResource(R.string.config_tasks_description), tasks) { tasks = it }
+            BlockSwitch(stringResource(R.string.chats), stringResource(R.string.config_chats_description), chats) { chats = it }
         }
         Spacer(Modifier.height(12.dp))
         OpacityCard(opacity) { opacity = it }
         if (!hasServer) {
             Spacer(Modifier.height(24.dp))
             Text(
-                "Die App kennt deinen Server noch nicht. Bis du ihn einrichtest, bleibt das Widget leer.",
+                stringResource(R.string.config_no_server),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = onSetupServer) { Text("Server einrichten") }
+            OutlinedButton(onClick = onSetupServer) { Text(stringResource(R.string.config_set_up_server)) }
         }
         Spacer(Modifier.height(32.dp))
         Button(onClick = { onSave(WidgetConfig(tasks = tasks, chats = chats, opacity = opacity)) }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (reconfigure) "Speichern" else "Widget hinzufügen")
+            Text(stringResource(if (reconfigure) R.string.save else R.string.config_add))
         }
     }
 }
@@ -193,29 +195,30 @@ private fun OpacityCard(percent: Int, onChange: (Int) -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Deckkraft",
+                stringResource(R.string.opacity),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
-                "$percent %",
+                stringResource(R.string.opacity_value, percent),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
             )
         }
         Text(
-            "Wie stark der Hintergrund des Widgets deckt. Text bleibt immer voll sichtbar.",
+            stringResource(R.string.opacity_description),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val sliderLabel = stringResource(R.string.opacity)
         Slider(
             value = percent.toFloat(),
             // Snaps to steps of 5 without the tick marks a stepped slider would draw.
             onValueChange = { onChange((it / 5).roundToInt() * 5) },
             valueRange = 0f..100f,
-            modifier = Modifier.semantics { contentDescription = "Deckkraft" },
+            modifier = Modifier.semantics { contentDescription = sliderLabel },
         )
         OpacityPreview(percent / 100f)
     }
@@ -249,13 +252,13 @@ private fun OpacityPreview(alpha: Float) {
             )
             Spacer(Modifier.width(7.dp))
             Text(
-                "Heute",
+                stringResource(R.string.widget_name),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = colors.onSurface,
             )
-            Text("Vorschau", style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(stringResource(R.string.preview), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         }
     }
 }

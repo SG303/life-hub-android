@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-31
+
+### Added
+
+- English: the app now speaks German and English. It follows the language of the phone (German for every German region, English for everything else); from Android 13 you can also choose it for this app alone in Android's settings under "App languages". The widget, notification channel names and app-icon shortcuts follow a change, and your settings stay as they are.
+
 ## [0.7.0] - 2026-12-29
 
 ### Added
@@ -80,7 +86,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Heute" home screen widget with a status header (agent, unread chats, last update, refresh), tasks you can check off and open chats; each widget chooses its blocks.
 - Background refresh while a widget exists, and right after leaving the app.
 
-[Unreleased]: https://github.com/SG303/life-hub-android/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/SG303/life-hub-android/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/SG303/life-hub-android/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/SG303/life-hub-android/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/SG303/life-hub-android/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/SG303/life-hub-android/compare/v0.5.0...v0.6.0

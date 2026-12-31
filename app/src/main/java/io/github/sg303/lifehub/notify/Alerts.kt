@@ -1,7 +1,9 @@
 package io.github.sg303.lifehub.notify
 
+import io.github.sg303.lifehub.R
 import io.github.sg303.lifehub.api.TaskSummaryDto
 import io.github.sg303.lifehub.api.ThreadDto
+import io.github.sg303.lifehub.core.Texts
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
@@ -43,7 +45,7 @@ data class TaskDigest(
     val lines: List<String>,
     /** Tasks not listed in [lines]. */
     val more: Int,
-    /** Set when exactly one task is due: the notification offers "Erledigt". */
+    /** Set when exactly one task is due: the notification offers to mark it done. */
     val singleTaskId: Long?,
 ) {
     companion object {
@@ -51,7 +53,7 @@ data class TaskDigest(
         val TIME: LocalTime = LocalTime.of(8, 0)
 
         /** Null when nothing is overdue or due today. */
-        fun of(summary: TaskSummaryDto): TaskDigest? {
+        fun of(summary: TaskSummaryDto, texts: Texts): TaskDigest? {
             val overdue = summary.overdue
             val today = summary.dueToday
             val all = overdue + today
@@ -59,7 +61,7 @@ data class TaskDigest(
             if (all.size == 1) {
                 val task = all.single()
                 return TaskDigest(
-                    title = if (overdue.isNotEmpty()) "Überfällig" else "Heute fällig",
+                    title = texts.text(if (overdue.isNotEmpty()) R.string.overdue else R.string.due_today),
                     text = task.title,
                     lines = emptyList(),
                     more = 0,
@@ -67,10 +69,10 @@ data class TaskDigest(
                 )
             }
             val title = listOfNotNull(
-                overdue.size.takeIf { it > 0 }?.let { "$it überfällig" },
-                today.size.takeIf { it > 0 }?.let { "$it heute fällig" },
+                overdue.size.takeIf { it > 0 }?.let { texts.quantity(R.plurals.overdue_count, it) },
+                today.size.takeIf { it > 0 }?.let { texts.quantity(R.plurals.due_today_count, it) },
             ).joinToString(", ")
-            val lines = overdue.map { "Überfällig: ${it.title}" } + today.map { it.title }
+            val lines = overdue.map { texts.text(R.string.overdue_line, it.title) } + today.map { it.title }
             return TaskDigest(
                 title = title,
                 text = all.joinToString(", ") { it.title },

@@ -12,6 +12,7 @@ import io.github.sg303.lifehub.R
 import io.github.sg303.lifehub.api.TaskSummaryDto
 import io.github.sg303.lifehub.api.ThreadDto
 import io.github.sg303.lifehub.core.Settings
+import io.github.sg303.lifehub.core.texts
 import io.github.sg303.lifehub.sync.Sync
 import io.github.sg303.lifehub.web.DeepLink
 import java.time.Instant
@@ -32,20 +33,21 @@ object Notifier {
     private const val SIGN_IN_ID = 3
     private const val ACCENT = 0xFF56652A.toInt()
 
+    /** Also renames existing channels after a language change; the user's choices stay with the IDs. */
     fun createChannels(context: Context) {
         NotificationManagerCompat.from(context).createNotificationChannelsCompat(
             listOf(
                 NotificationChannelCompat.Builder(CHATS, NotificationManagerCompat.IMPORTANCE_DEFAULT)
-                    .setName("Nachrichten vom Agenten")
-                    .setDescription("Ungelesene Chats, je nach Intervall verzögert")
+                    .setName(context.getString(R.string.channel_chats))
+                    .setDescription(context.getString(R.string.channel_chats_description))
                     .build(),
                 NotificationChannelCompat.Builder(TASKS, NotificationManagerCompat.IMPORTANCE_DEFAULT)
-                    .setName("Fällige Aufgaben")
-                    .setDescription("Täglich etwa um 08:00, nur wenn etwas fällig ist")
+                    .setName(context.getString(R.string.channel_tasks))
+                    .setDescription(context.getString(R.string.channel_tasks_description))
                     .build(),
                 NotificationChannelCompat.Builder(SIGN_IN, NotificationManagerCompat.IMPORTANCE_DEFAULT)
-                    .setName("Anmeldung")
-                    .setDescription("Wenn du dich neu anmelden musst")
+                    .setName(context.getString(R.string.channel_sign_in))
+                    .setDescription(context.getString(R.string.channel_sign_in_description))
                     .build(),
             ),
         )
@@ -79,7 +81,7 @@ object Notifier {
     }
 
     fun showTasks(context: Context, summary: TaskSummaryDto) {
-        val digest = TaskDigest.of(summary)
+        val digest = TaskDigest.of(summary, context.texts())
         if (digest == null) {
             NotificationManagerCompat.from(context).cancel(TASKS_ID)
             return
@@ -91,7 +93,7 @@ object Notifier {
         if (digest.lines.isNotEmpty()) {
             val style = NotificationCompat.InboxStyle()
             digest.lines.forEach(style::addLine)
-            if (digest.more > 0) style.setSummaryText("+${digest.more} weitere")
+            if (digest.more > 0) style.setSummaryText(context.texts().quantity(R.plurals.more_count, digest.more))
             builder.setStyle(style)
         }
         digest.singleTaskId?.let { id ->
@@ -102,7 +104,7 @@ object Notifier {
                 done,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
             )
-            builder.addAction(0, "Erledigt", pending)
+            builder.addAction(0, context.getString(R.string.done), pending)
         }
         post(context, null, TASKS_ID, builder.build())
     }
@@ -112,8 +114,8 @@ object Notifier {
         null,
         SIGN_IN_ID,
         base(context, SIGN_IN)
-            .setContentTitle("Bitte neu anmelden")
-            .setContentText("Widget und Benachrichtigungen haben keinen Zugang mehr.")
+            .setContentTitle(context.getString(R.string.sign_in_again))
+            .setContentText(context.getString(R.string.sign_in_notification_text))
             .setContentIntent(open(context, DeepLink.SIGN_IN, SIGN_IN_ID))
             .build(),
     )
@@ -124,14 +126,14 @@ object Notifier {
 
     private fun chat(context: Context, thread: ThreadDto) = base(context, CHATS)
         .setContentTitle(thread.title)
-        .setContentText("Neue Nachricht vom Agenten")
+        .setContentText(context.getString(R.string.new_message))
         .setContentIntent(open(context, "/chat?thread=${thread.id}", thread.id.toInt()))
         .setGroup(CHAT_GROUP)
         .apply { epochMillis(thread.updatedAt)?.let(::setWhen) }
         .build()
 
     private fun chatSummary(context: Context, unread: List<ThreadDto>) = base(context, CHATS)
-        .setContentTitle("${unread.size} neue Nachrichten vom Agenten")
+        .setContentTitle(context.texts().quantity(R.plurals.new_messages_count, unread.size))
         .setContentText(unread.joinToString(", ") { it.title })
         .setStyle(NotificationCompat.InboxStyle().also { style -> unread.forEach { style.addLine(it.title) } })
         .setContentIntent(open(context, "/chat", CHAT_SUMMARY_ID))
@@ -167,7 +169,7 @@ object Notifier {
     private fun epochMillis(iso: String?): Long? = iso?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() }
 }
 
-/** "Erledigt" on the due-task notification: checks the task off like the widget does. */
+/** "Done" on the due-task notification: checks the task off like the widget does. */
 class CompleteTaskReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getLongExtra(TASK_ID, -1)

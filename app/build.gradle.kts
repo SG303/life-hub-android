@@ -51,6 +51,11 @@ android {
         }
     }
 
+    androidResources {
+        // Libraries would otherwise bring their own texts in languages the app does not speak.
+        localeFilters += listOf("en", "de")
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

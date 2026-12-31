@@ -73,8 +73,16 @@ Signing needs the repository secrets `LIFEHUB_KEYSTORE_BASE64`,
   signing out or a new address drops it, never a network or server error.
   life-hub without a required sign-in, or an older one, must keep working
   without a key and without any message.
-- **UI language vs. repo language:** user-facing strings are German with Swiss
-  spelling (`ss`, never `ß`); code, comments, commits and docs are English.
+- **UI language vs. repo language:** the app speaks English (`res/values/`,
+  the default) and German (`res/values-de/`, Swiss spelling, `ss`, never `ß`);
+  code, comments, commits and docs are English. Every visible string, plural
+  and date pattern is a resource in both files (`TranslationsTest` checks this);
+  `format_locale` in them keeps dates in the language of the texts. Terms follow
+  life-hub's `web/src/lib/i18n/`. Code outside Compose takes `Texts`. Stored
+  data never holds translated text. `LocaleReceiver` renames channels and
+  shortcuts and redraws widgets after a language change; channel IDs never
+  change. Server messages are not shown: errors are worded from the HTTP status.
+  A new language also goes into `res/xml/locales_config.xml` and `localeFilters`.
 - **Signing:** the release keystore and its passwords live only in GitHub
   Actions secrets (plus the owner's offline backup), never in Git.
 - **Layout** (`app/src/main/java/io/github/sg303/lifehub/`): `web/` (WebView

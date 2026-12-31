@@ -1,5 +1,6 @@
 package io.github.sg303.lifehub.notify
 
+import io.github.sg303.lifehub.ResourceTexts
 import io.github.sg303.lifehub.api.ApiJson
 import io.github.sg303.lifehub.api.CockpitDto
 import io.github.sg303.lifehub.api.TaskDto
@@ -21,6 +22,7 @@ class AlertsTest {
 
     private val threads = ApiJson.decodeFromString<ThreadsDto>(fixture("threads.json")).items
     private val summary = ApiJson.decodeFromString<CockpitDto>(fixture("cockpit.json")).tasks!!
+    private val german = ResourceTexts("values-de")
     private val zurich = ZoneId.of("Europe/Zurich")
 
     private fun at(date: String, hour: Int, minute: Int = 0) =
@@ -54,7 +56,7 @@ class AlertsTest {
 
     @Test
     fun `several due tasks make a list with overdue first`() {
-        val digest = TaskDigest.of(summary)!!
+        val digest = TaskDigest.of(summary, german)!!
         assertEquals("1 überfällig, 2 heute fällig", digest.title)
         assertTrue(digest.lines.first().startsWith("Überfällig: "))
         assertEquals(3, digest.lines.size)
@@ -64,16 +66,23 @@ class AlertsTest {
     @Test
     fun `a single due task offers done`() {
         val one = TaskSummaryDto(today = "2026-12-03", dueToday = listOf(TaskDto(id = 7, title = "Altpapier rausstellen")))
-        val digest = TaskDigest.of(one)!!
+        val digest = TaskDigest.of(one, german)!!
         assertEquals("Heute fällig", digest.title)
         assertEquals("Altpapier rausstellen", digest.text)
         assertEquals(7L, digest.singleTaskId)
     }
 
     @Test
+    fun `the digest follows the language`() {
+        val digest = TaskDigest.of(summary, ResourceTexts("values"))!!
+        assertEquals("1 overdue, 2 due today", digest.title)
+        assertTrue(digest.lines.first().startsWith("Overdue: "))
+    }
+
+    @Test
     fun `long lists show five tasks and the rest as a count`() {
         val many = TaskSummaryDto(today = "2026-12-03", dueToday = (1L..8L).map { TaskDto(id = it, title = "Aufgabe $it") })
-        val digest = TaskDigest.of(many)!!
+        val digest = TaskDigest.of(many, german)!!
         assertEquals("8 heute fällig", digest.title)
         assertEquals(5, digest.lines.size)
         assertEquals(3, digest.more)
@@ -81,7 +90,7 @@ class AlertsTest {
 
     @Test
     fun `nothing due means no notification`() {
-        assertNull(TaskDigest.of(TaskSummaryDto(today = "2026-12-03")))
+        assertNull(TaskDigest.of(TaskSummaryDto(today = "2026-12-03"), german))
     }
 
     @Test

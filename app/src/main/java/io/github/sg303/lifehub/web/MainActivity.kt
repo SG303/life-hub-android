@@ -49,12 +49,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
+import io.github.sg303.lifehub.R
 import io.github.sg303.lifehub.auth.DeviceAccess
 import io.github.sg303.lifehub.auth.WebSession
 import io.github.sg303.lifehub.core.ServerOrigin
@@ -317,7 +319,7 @@ class MainActivity : ComponentActivity() {
         try {
             startActivity(intent)
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, "Keine App zum Öffnen dieses Links gefunden.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.no_app_for_link, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -336,10 +338,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun ErrorScreen(error: LoadError, host: String, onRetry: () -> Unit, onSettings: () -> Unit) {
     val (title, body) = when (error) {
-        LoadError.UNREACHABLE -> "Life Hub ist nicht erreichbar" to
-            "Die App erreicht $host nicht. Bist du im Heimnetz oder mit Tailscale verbunden?"
-        LoadError.CERTIFICATE -> "Zertifikat nicht akzeptiert" to
-            "$host hat kein gültiges HTTPS-Zertifikat. Die App lädt die Seite deshalb nicht."
+        LoadError.UNREACHABLE -> stringResource(R.string.unreachable_title) to stringResource(R.string.unreachable_body, host)
+        LoadError.CERTIFICATE -> stringResource(R.string.certificate_title) to stringResource(R.string.certificate_body, host)
     }
     Column(
         modifier = Modifier
@@ -353,8 +353,8 @@ private fun ErrorScreen(error: LoadError, host: String, onRetry: () -> Unit, onS
         Text(body, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.height(28.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = onRetry) { Text("Erneut versuchen") }
-            OutlinedButton(onClick = onSettings) { Text("Einstellungen") }
+            Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
+            OutlinedButton(onClick = onSettings) { Text(stringResource(R.string.settings)) }
         }
     }
 }
